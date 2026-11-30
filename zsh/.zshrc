@@ -229,8 +229,8 @@ fi
 
 # ─── highlight: valid commands in the theme's green ───────────
 # `fg=green` is the plugin's own default, restated here on purpose: ANSI 2 is
-# whatever the active stack theme tuned it to be, which is the only value that
-# stays readable across the family — a literal hex green disappears on a light
+# whatever the active terminal theme tuned it to be, which is the only value that
+# stays readable across themes — a literal hex green disappears on a light
 # canvas. MUST come after loading the plugin, otherwise
 # the ZSH_HIGHLIGHT_STYLES array doesn't exist — which is also why it is
 # guarded: on a box without the plugin, assigning `[command]` to an array
@@ -254,19 +254,16 @@ fi
 # on" is the one thing a prompt has to answer — $SSH_CONNECTION is set
 # by sshd, so the test costs nothing and can't false-positive locally.
 #
-# Colours are ANSI *indices*, never hex: each theme in the stack (see
-# CLAUDE.md, "The stack theme") redefines those slots, so the prompt
-# follows `theme = <id>` on its own instead of becoming a 4th place that
-# has to be edited by hand.
+# Colours are ANSI *indices*, never hex: the terminal theme (rex's, outside
+# this repo) redefines those slots, so the prompt follows it on its own
+# instead of becoming another place that has to be edited by hand.
 #
-# Only slots 1-7 are used, NOT 8-15. The bright half is unusable here:
-# solarized-osaka mirrors its ANSI flat (brights == normals, deliberate,
-# see CLAUDE.md) so 8 is not a dim grey, it is `#001014` against a
-# `#001419` background. Segments are filled with 1-7 and inked with the
-# terminal's own canvas, drawn in reverse video: there is no ANSI index for
-# "the background", and ANSI 0 stands in for it only on a dark theme. On a
-# light one (flexoki-light) 0 is the ink, near-black on blue at 2.9:1,
-# where the paper reads at 6.4:1.
+# Only slots 1-7 are used, NOT 8-15. The bright half is unreliable: some
+# themes mirror their ANSI flat (brights == normals), so 8 is not always a
+# dim grey and can sit on top of the background. Segments are filled with
+# 1-7 and inked with the terminal's own canvas, drawn in reverse video:
+# there is no ANSI index for "the background", and ANSI 0 stands in for it
+# only on a dark theme. On a light one 0 is the ink.
 setopt PROMPT_SUBST      # PROMPT re-expands $_prompt_line every draw
 
 # Needed here and again by the title/cwd hooks below; autoload is
@@ -425,7 +422,7 @@ _prompt_pwd() {
 # `$?` has moved on. A failure also turns `❯` red.
 #
 # The branch is 2 when clean, 3 when dirty, and keeps its `•` on top of
-# the colour change: solarized's green and yellow (#849900, #b28500) are
+# the colour change: in some palettes (solarized's) green and yellow are
 # too close to carry it alone.
 typeset -g _prompt_line=
 typeset -g _prompt_status=0 _prompt_jobs=0

@@ -19,13 +19,11 @@ source "$DOTFILES/scripts/lib.sh"
 # ─── symlinks (portable subset of install.sh) ─────────────────
 # The whole portable set — the same list install.sh links, kept once in
 # lib.sh. What is skipped here is only what install.sh adds on top: ghostty
-# and its themes (macOS-only GUI).
+# (macOS-only GUI).
 link_portable
 
-# ─── stack theme ──────────────────────────────────────────────
-# Nothing to do here. Same reason as in install.sh: palettes AND the active
-# selection travel versioned and arrive through the dir symlinks above
-# (here only nvim; no ghostty on Linux/WSL2).
+# ─── theme ────────────────────────────────────────────────────
+# Nothing here, same as install.sh: themes are rex's job, outside this repo.
 
 # ~/.gitconfig is NOT symlinked — per-machine, same as on mac.
 

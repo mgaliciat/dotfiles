@@ -24,13 +24,11 @@
 #     Terminal, unlike zsh/nvim — so the fonts install.sh puts on the Mac
 #     are useful here too). Maple + Monaspace via scoop; PlemolJP by direct
 #     download (not in any scoop bucket). Best-effort, both guarded/try-catch.
-#   - the stack theme on that same layer: a Windows Terminal colour scheme
-#     GENERATED from ghostty/themes/<id> (its `schemes` are the same 16 ANSI +
-#     bg/fg/cursor/selection), with its own versioned selection line, $WtTheme.
-#   - the REST of the ghostty look ported to WT's spelling — font size, the
-#     fg/bg overrides, opacity + acrylic, cursor shape, padding, bell, history,
-#     contrast ($WtAppearance). Additive-only, and the list of what has no WT
-#     equivalent at all is beside it.
+#   - the font on that same layer (Windows Terminal), and the REST of the
+#     ghostty look ported to WT's spelling — font size, opacity + acrylic,
+#     cursor shape, padding, bell, history, contrast ($WtAppearance).
+#     Additive-only, and the list of what has no WT equivalent at all is
+#     beside it. No colour scheme: themes are rex's job, outside this repo.
 #   - Windows Terminal keybindings for Claude (ctrl+shift+l / ctrl+shift+y), on
 #     the one layer this box shares.
 #     ctrl+shift+ is the ONLY safe family in a terminal — see $WtBinds.
@@ -43,12 +41,10 @@
 # and their symlinks (do not run natively), the shell tools behind their aliases
 # (eza/bat/fd/gomi/zoxide/fzf — no zsh to alias them from), 1password-cli
 # (nothing in this repo references `op`), the scripts/ tools install.sh puts on
-# ~/.local/bin (theme, claude-api-env, claude-wt: bash scripts, and claude-wt's
-# picker is fzf; WSL2 gets all three from install-linux.sh), and Paper Mono
+# ~/.local/bin (claude-api-env, claude-wt: bash scripts, and claude-wt's
+# picker is fzf; WSL2 gets both from install-linux.sh), and Paper Mono
 # (ghostty's font-family; no ghostty here, and the NF families below are what
 # Windows Terminal needs).
-# Note the theme block reads ghostty/themes/ anyway — that dir is just where the
-# palettes are versioned, and needing them here is not the same as running ghostty.
 #
 # Usage: open PowerShell (5.1 or pwsh 7+) in this folder and run
 #   ./install-windows.ps1
@@ -222,7 +218,7 @@ Set-DotfileSymlink (Join-Path $Dotfiles "claude\CLAUDE.md")      (Join-Path $Cla
 # $SkillsDir is also read by the gh-stack block far below. Keep the assignment
 # above the symlinks, not inside them: with $ErrorActionPreference = "Stop",
 # `Join-Path $null` throws and everything after it (the gh-stack skill, Nerd
-# Fonts, the Windows Terminal theme and keybindings) silently stops installing.
+# Fonts, the Windows Terminal font and keybindings) silently stops installing.
 $SkillsDir = Join-Path $ClaudeDir "skills"
 New-Item -ItemType Directory -Path $SkillsDir -Force | Out-Null
 Set-DotfileSymlink (Join-Path $Dotfiles "plugins\logbook") (Join-Path $SkillsDir "logbook")
@@ -260,16 +256,18 @@ foreach ($StaleAgentPath in @(
     }
 }
 
-# Claude Code colour theme, the stack theme's fourth layer (rationale in
-# claude/install/settings.sh). Linked only: its ACTIVATION (`theme` in
-# settings.json) is per-machine, and on Windows the canvas is whatever
-# $WtTheme generated, so `/theme` inside Claude Code is where it gets picked.
-# Every JSON in the repo dir is linked, the same rule as settings.sh, so adding
-# or deleting a theme never needs an edit here.
+# Convergent cleanup of the Claude Code colour themes, twin of the block in
+# settings.sh. An older version linked claude\themes\*.json into
+# ~/.claude/themes/; themes are rex's now, so those links dangle. Only a link
+# whose target is inside this repo goes -- anything rex or `/theme` wrote there
+# is left alone. .Delete(), same reason as the cleanup above.
+# TEMPORARY: delete once every machine has run this version.
 $ClaudeThemesDir = Join-Path $ClaudeDir "themes"
-New-Item -ItemType Directory -Path $ClaudeThemesDir -Force | Out-Null
-foreach ($ThemeJson in (Get-ChildItem (Join-Path $Dotfiles "claude\themes") -Filter *.json -File)) {
-    Set-DotfileSymlink $ThemeJson.FullName (Join-Path $ClaudeThemesDir $ThemeJson.Name)
+foreach ($ThemeItem in @(Get-ChildItem -LiteralPath $ClaudeThemesDir -Filter *.json -Force -ErrorAction SilentlyContinue)) {
+    if ($ThemeItem.LinkType -eq "SymbolicLink" -and "$($ThemeItem.Target)".StartsWith($Dotfiles, [StringComparison]::OrdinalIgnoreCase)) {
+        $ThemeItem.Delete()
+        Write-Host "OK  removed stale theme symlink $($ThemeItem.FullName)"
+    }
 }
 
 # The logbook's event half: a skill cannot fire on a git event, so the "log after
@@ -1176,28 +1174,12 @@ Install-FontFromRelease -Repo "yuru7/PlemolJP" -AssetPattern '^PlemolJP_NF_.*\.z
 # The desktop zip, NOT the -Android one, which ships a different name table.
 Install-FontFromRelease -Repo "googlefonts/googlesans-code" -AssetPattern '^GoogleSansCode-v[\d.]+\.zip$' -Label "Google Sans Code"
 
-# ─── Windows Terminal: colour scheme + font (stack theme, 3rd layer) ────
-# The stack theme is normally 2 layers (ghostty + nvim), NEITHER of which
-# runs natively on Windows. Windows Terminal is the one layer that does exist
-# here, and its `schemes` are the same data as a ghostty theme: 16 ANSI +
-# bg/fg/cursor/selection. So the family reaches this machine after all.
+# ─── Windows Terminal: font, appearance, keybindings ────────────
+# Windows Terminal is the one layer of the stack that runs natively here
+# (ghostty and nvim do not). No colour scheme is written: themes are rex's job,
+# outside this repo, and a scheme an older version wrote is left as it is.
 #
-# GENERATED from ghostty/themes/<id>, never a second copy of the palette in the
-# repo. That is the whole point: the repo's rule for this theme is that the
-# craftzdog plugin is the source of truth and the ghostty file is its hand-baked
-# mirror -- a third hand-maintained copy is exactly how mirrors drift. Parsing
-# 20 lines of `key = #hex` is cheaper than keeping a .json in sync forever.
-#
-# $WtTheme IS the selection line for Windows, versioned and direct, same shape
-# as ghostty's `theme =`. It does NOT read
-# ghostty's line: it may agree with it or disagree, and either
-# is a normal state, because a native-Windows box shares NONE of the other two
-# layers -- following ghostty would mean a mac theme change silently repainting a
-# machine that has no ghostty installed. Change the look by editing this line
-# and re-running -- no switcher, no pointer.
-$WtTheme = "modus-vivendi"
-
-# $WtFont is the font half of the same idea. Ghostty's typeface is per-machine
+# $WtFont is the font. Ghostty's typeface is per-machine
 # (~/.config/ghostty/config.local, seeded from ghostty/config.local.default), so
 # there is nothing versioned to parse even if we wanted to. Kept as its own line
 # because the two boxes have different font inventories --
@@ -1240,9 +1222,9 @@ $WtFonts = @("PlemolJP Console NF", "PlemolJP35 Console NF", "Google Sans Code M
 # own settings reference, not guessed -- an unknown key in settings.json is a
 # silent no-op, the same failure this repo keeps hitting elsewhere.
 #
-# ADDITIVE-ONLY, unlike colorScheme and font.face above. Those two get a bounded
-# clobber because there is a list of values we could have written (the theme
-# family, $WtFonts) so ours can be told apart from a hand-picked one. For an
+# ADDITIVE-ONLY, unlike font.face above. That one gets a bounded clobber
+# because there is a list of values we could have written ($WtFonts) so ours
+# can be told apart from a hand-picked one. For an
 # opacity or a padding no such list exists: any number is plausibly deliberate.
 # So these are written when the key is ABSENT and reported when it is present.
 #
@@ -1265,10 +1247,8 @@ $WtFonts = @("PlemolJP Console NF", "PlemolJP35 Console NF", "Google Sans Code M
 #   alpha-blending            → antialiasingMode is a different knob (grayscale /
 #                               cleartype / aliased), not a colour space. Not a port.
 #   cursor-style-blink        → WT exposes no blink toggle.
-# `foreground` stays off, as in config.ghostty: the scheme's own text colour is
-# the theme. `background` is not here at all -- see $WtCanvas below.
+# No `foreground` / `background`: colours are the theme's, and the theme is rex's.
 $WtAppearance = [ordered]@{
-    # foreground                  = "#ffffff"
     opacity                       = 95
     useAcrylic                    = $true
     cursorShape                   = "filledBox"
@@ -1276,19 +1256,6 @@ $WtAppearance = [ordered]@{
     bellStyle                     = "none"
     historySize                   = 32767
     adjustIndistinguishableColors = "never"
-}
-
-# The canvas pin, ghostty's `background = #031219` (craftzdog's canvas over the
-# patched cut's #001e27). It belongs to ONE theme, and config.ghostty comments it
-# out under every other, so here it is keyed by theme id and not part of the
-# additive-only set above: written as a plain key it would outlive a $WtTheme
-# switch and paint every later scheme on solarized's blue-black.
-# Bounded clobber, same rule as colorScheme: a `background` equal to one of these
-# values is ours -- set when $WtTheme has a pin, removed when it does not, so the
-# scheme owns its canvas -- and any other value is hand-picked and left alone.
-# The reasoning behind #031219, with the measurement, is in ghostty/config.ghostty.
-$WtCanvas = @{
-    "solarized-patched" = "#031219"
 }
 
 # Claude launchers, on the one layer this box shares with the rest of the
@@ -1326,213 +1293,136 @@ $WtBinds = @(
     @{ id = "User.claudeYolo"; keys = "ctrl+shift+y"; input = "claude --dangerously-skip-permissions`r" }
 )
 
-$GhosttyThemesDir = Join-Path $Dotfiles "ghostty\themes"
-$GhosttyTheme     = Join-Path $GhosttyThemesDir $WtTheme
-
 Write-Host ""
-Write-Host "-> Windows Terminal: scheme $WtTheme, font $WtFont ($WtFontWeight, ${WtFontSize}pt)"
+Write-Host "-> Windows Terminal: font $WtFont ($WtFontWeight, ${WtFontSize}pt)"
 
-# Anchored on the key NAMES, so a `#`-comment line can never match: every line
-# of prose in those files starts with `#`, and `#001419` only ever appears after
-# a `key =`. cursor-text and selection-foreground are parsed by nobody -- WT has
-# no equivalent for either, and that is the only loss in the port.
-$Pal = @{}
-if (Test-Path $GhosttyTheme) {
-    foreach ($ThemeLine in (Get-Content $GhosttyTheme)) {
-        if ($ThemeLine -match '^\s*palette\s*=\s*(\d+)\s*=\s*(#[0-9a-fA-F]{6})') {
-            $Pal[[int]$Matches[1]] = $Matches[2]
-        } elseif ($ThemeLine -match '^\s*(background|foreground|cursor-color|selection-background)\s*=\s*(#[0-9a-fA-F]{6})') {
-            $Pal[$Matches[1]] = $Matches[2]
-        }
-    }
+# Every WT install on the box: Store, Preview, and unpackaged all keep their
+# own settings.json and none of them is authoritative.
+$WtPaths = @(
+    (Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"),
+    (Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\LocalState\settings.json"),
+    (Join-Path $env:LOCALAPPDATA "Microsoft\Windows Terminal\settings.json")
+) | Where-Object { Test-Path $_ }
+
+if (-not $WtPaths) {
+    Write-Host "i   Windows Terminal settings.json not found -- skipping (WT not installed?)"
 }
 
-# WT's own order for the 16: index 5 is `purple`, not magenta.
-$AnsiNames = @("black", "red", "green", "yellow", "blue", "purple", "cyan", "white",
-               "brightBlack", "brightRed", "brightGreen", "brightYellow",
-               "brightBlue", "brightPurple", "brightCyan", "brightWhite")
-
-$Missing = @(0..15 | Where-Object { -not $Pal.ContainsKey($_) }) +
-           @("background", "foreground", "cursor-color", "selection-background" | Where-Object { -not $Pal.ContainsKey($_) })
-
-if (-not (Test-Path $GhosttyTheme)) {
-    Write-Host "!!  no such theme: ghostty\themes\$WtTheme -- skipping" -ForegroundColor Yellow
-} elseif ($Missing.Count -gt 0) {
-    Write-Host "!!  $WtTheme is missing $($Missing -join ', ') -- skipping" -ForegroundColor Yellow
-} else {
-    $Scheme = [ordered]@{ name = $WtTheme }
-    for ($i = 0; $i -lt 16; $i++) { $Scheme[$AnsiNames[$i]] = $Pal[$i] }
-    $Scheme["background"]          = $Pal["background"]
-    $Scheme["foreground"]          = $Pal["foreground"]
-    $Scheme["cursorColor"]         = $Pal["cursor-color"]
-    $Scheme["selectionBackground"] = $Pal["selection-background"]
-
-    # Every WT install on the box: Store, Preview, and unpackaged all keep their
-    # own settings.json and none of them is authoritative.
-    $WtPaths = @(
-        (Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json"),
-        (Join-Path $env:LOCALAPPDATA "Packages\Microsoft.WindowsTerminalPreview_8wekyb3d8bbwe\LocalState\settings.json"),
-        (Join-Path $env:LOCALAPPDATA "Microsoft\Windows Terminal\settings.json")
-    ) | Where-Object { Test-Path $_ }
-
-    if (-not $WtPaths) {
-        Write-Host "i   Windows Terminal settings.json not found -- skipping (WT not installed?)"
+foreach ($WtPath in $WtPaths) {
+    # WT's settings.json is JSONC and ships with `//` comments; ConvertFrom-Json
+    # rejects those. NOT stripped with a regex -- `"https://aka.ms/..."` is a
+    # `//` inside a string and a naive strip would corrupt the user's file. Once
+    # WT saves the file itself (any UI change) the comments are gone and this
+    # works; until then we say so and touch nothing.
+    #
+    # ReadAllText(..., UTF8) and NOT `Get-Content -Raw`: in Windows PowerShell
+    # 5.1 Get-Content falls back to the system ANSI codepage on a file with no
+    # BOM, which is exactly what WT writes. Paired with the UTF-8 WriteAllText
+    # below that turns every re-run into a mojibake amplifier -- the accented
+    # profile names ("Simbolo del sistema") get decoded as CP-1252 and
+    # re-encoded as UTF-8 once per install, so the damage doubles each time and
+    # the file stays valid JSON the whole way, silently. Read and write must
+    # name the SAME encoding; if you touch one, touch the other.
+    try {
+        $Wt = [System.IO.File]::ReadAllText($WtPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+    } catch {
+        Write-Host "!!  could not parse $WtPath (JSON comments?) -- skipping" -ForegroundColor Yellow
+        Write-Host "    change any setting from the WT UI once, then re-run" -ForegroundColor Yellow
+        continue
     }
 
-    foreach ($WtPath in $WtPaths) {
-        # WT's settings.json is JSONC and ships with `//` comments; ConvertFrom-Json
-        # rejects those. NOT stripped with a regex -- `"https://aka.ms/..."` is a
-        # `//` inside a string and a naive strip would corrupt the user's file. Once
-        # WT saves the file itself (any UI change) the comments are gone and this
-        # works; until then we say so and touch nothing.
-        #
-        # ReadAllText(..., UTF8) and NOT `Get-Content -Raw`: in Windows PowerShell
-        # 5.1 Get-Content falls back to the system ANSI codepage on a file with no
-        # BOM, which is exactly what WT writes. Paired with the UTF-8 WriteAllText
-        # below that turns every re-run into a mojibake amplifier -- the accented
-        # profile names ("Simbolo del sistema") get decoded as CP-1252 and
-        # re-encoded as UTF-8 once per install, so the damage doubles each time and
-        # the file stays valid JSON the whole way, silently. Read and write must
-        # name the SAME encoding; if you touch one, touch the other.
-        try {
-            $Wt = [System.IO.File]::ReadAllText($WtPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-        } catch {
-            Write-Host "!!  could not parse $WtPath (JSON comments?) -- skipping" -ForegroundColor Yellow
-            Write-Host "    change any setting from the WT UI once, then re-run" -ForegroundColor Yellow
+    # profiles.defaults so it covers every profile, present and future.
+    if (-not ($Wt.PSObject.Properties.Name -contains "profiles")) {
+        $Wt | Add-Member -NotePropertyName "profiles" -NotePropertyValue ([PSCustomObject]@{})
+    }
+    if (-not ($Wt.profiles.PSObject.Properties.Name -contains "defaults")) {
+        $Wt.profiles | Add-Member -NotePropertyName "defaults" -NotePropertyValue ([PSCustomObject]@{})
+    }
+
+    # Font. The one write here that is NOT additive-only: a bounded clobber
+    # against $WtFonts, the families this installer itself puts on the box, so
+    # a font you picked by hand is left alone and reported instead.
+    # `font` is an OBJECT in the modern schema (`font.face`); the flat
+    # `fontFace` string is the deprecated one. We only write the modern
+    # shape, and if a hand-edited file still carries the legacy key we say
+    # so instead of writing both -- two keys for one setting is how a
+    # config starts lying about what is actually rendering.
+    if ($Wt.profiles.defaults.PSObject.Properties.Name -contains "fontFace") {
+        Write-Host "i   $WtPath uses the deprecated 'fontFace' -- leaving the font alone"
+    } else {
+        if (-not ($Wt.profiles.defaults.PSObject.Properties.Name -contains "font")) {
+            $Wt.profiles.defaults | Add-Member -NotePropertyName "font" -NotePropertyValue ([PSCustomObject]@{})
+        }
+        $CurrentFace = $Wt.profiles.defaults.font.face
+        if ($CurrentFace -and ($WtFonts -notcontains $CurrentFace)) {
+            Write-Host "i   $WtPath keeps its own font ('$CurrentFace') -- not applied"
+        } else {
+            if ($Wt.profiles.defaults.font.PSObject.Properties.Name -contains "face") {
+                $Wt.profiles.defaults.font.face = $WtFont
+            } else {
+                $Wt.profiles.defaults.font | Add-Member -NotePropertyName "face" -NotePropertyValue $WtFont
+            }
+            # Weight, size and features ride with the face, never on their
+            # own: any of them left behind on someone else's family is how a
+            # hand-picked font ends up rendering at a thickness, a size or a
+            # shaping nobody chose. Inside this branch it is always OUR face
+            # being written, so the set stays coherent.
+            #
+            # `features` is ghostty's `font-feature = +liga` in WT's spelling
+            # (`1` enables, `0` disables). It is real here for the same reason
+            # it is real there: PlemolJP ships an actual `liga` table.
+            $FontProps = [ordered]@{
+                weight   = $WtFontWeight
+                size     = $WtFontSize
+                features = [PSCustomObject]@{ liga = 1 }
+            }
+            foreach ($FontKey in $FontProps.Keys) {
+                if ($Wt.profiles.defaults.font.PSObject.Properties.Name -contains $FontKey) {
+                    $Wt.profiles.defaults.font.$FontKey = $FontProps[$FontKey]
+                } else {
+                    $Wt.profiles.defaults.font | Add-Member -NotePropertyName $FontKey -NotePropertyValue $FontProps[$FontKey]
+                }
+            }
+        }
+    }
+
+    # The rest of the appearance. Additive-only -- see $WtAppearance above for
+    # why these do not get the bounded clobber that font.face does.
+    foreach ($WtKey in $WtAppearance.Keys) {
+        if ($Wt.profiles.defaults.PSObject.Properties.Name -contains $WtKey) {
+            Write-Host "i   $WtPath keeps its own '$WtKey' ($($Wt.profiles.defaults.$WtKey)) -- not applied"
+        } else {
+            $Wt.profiles.defaults | Add-Member -NotePropertyName $WtKey -NotePropertyValue $WtAppearance[$WtKey]
+        }
+    }
+
+    # Keybindings. Upsert by id in BOTH arrays: editing $WtBinds above has to
+    # actually propagate on re-run instead of appending a second entry.
+    # Bounded clobber, again: a chord already bound to someone else's id is
+    # reported and left alone, never stolen. WT resolves a duplicate chord to
+    # the last entry, so appending blindly would silently win that fight.
+    foreach ($Arr in @("actions", "keybindings")) {
+        if (-not ($Wt.PSObject.Properties.Name -contains $Arr)) {
+            $Wt | Add-Member -NotePropertyName $Arr -NotePropertyValue @()
+        }
+    }
+    foreach ($Bind in $WtBinds) {
+        $Clash = @($Wt.keybindings | Where-Object { $_.keys -eq $Bind.keys -and $_.id -ne $Bind.id })[0]
+        if ($Clash) {
+            Write-Host "i   $WtPath binds $($Bind.keys) to '$($Clash.id)' -- not applied"
             continue
         }
-
-        # Upsert by name, NOT append: this is our own named scheme, so a palette
-        # edit upstream has to propagate on re-run. Anything else in the array is
-        # the user's and is carried over untouched.
-        if (-not ($Wt.PSObject.Properties.Name -contains "schemes")) {
-            $Wt | Add-Member -NotePropertyName "schemes" -NotePropertyValue @()
-        }
-        $Wt.schemes = @(@($Wt.schemes | Where-Object { $_.name -ne $WtTheme }) + [PSCustomObject]$Scheme)
-
-        # profiles.defaults so it covers every profile, present and future.
-        if (-not ($Wt.PSObject.Properties.Name -contains "profiles")) {
-            $Wt | Add-Member -NotePropertyName "profiles" -NotePropertyValue ([PSCustomObject]@{})
-        }
-        if (-not ($Wt.profiles.PSObject.Properties.Name -contains "defaults")) {
-            $Wt.profiles | Add-Member -NotePropertyName "defaults" -NotePropertyValue ([PSCustomObject]@{})
-        }
-
-        # The one write here that is NOT additive-only, and deliberately so: the
-        # selection line above is useless if a re-run cannot switch the theme. It
-        # is bounded to values WE could have written -- any id in ghostty/themes/
-        # -- so a scheme you picked by hand ("Campbell", a downloaded one) is left
-        # alone and reported instead of being clobbered.
-        $Family  = @(Get-ChildItem $GhosttyThemesDir -File | Select-Object -ExpandProperty Name)
-        $Current = $Wt.profiles.defaults.colorScheme
-        if ($Current -and ($Family -notcontains $Current)) {
-            Write-Host "i   $WtPath keeps its own colorScheme ('$Current') -- scheme installed, not applied"
-        } elseif ($Wt.profiles.defaults.PSObject.Properties.Name -contains "colorScheme") {
-            $Wt.profiles.defaults.colorScheme = $WtTheme
-        } else {
-            $Wt.profiles.defaults | Add-Member -NotePropertyName "colorScheme" -NotePropertyValue $WtTheme
-        }
-
-        # Font. Same bounded-clobber rule as colorScheme, against $WtFonts.
-        # `font` is an OBJECT in the modern schema (`font.face`); the flat
-        # `fontFace` string is the deprecated one. We only write the modern
-        # shape, and if a hand-edited file still carries the legacy key we say
-        # so instead of writing both -- two keys for one setting is how a
-        # config starts lying about what is actually rendering.
-        if ($Wt.profiles.defaults.PSObject.Properties.Name -contains "fontFace") {
-            Write-Host "i   $WtPath uses the deprecated 'fontFace' -- leaving the font alone"
-        } else {
-            if (-not ($Wt.profiles.defaults.PSObject.Properties.Name -contains "font")) {
-                $Wt.profiles.defaults | Add-Member -NotePropertyName "font" -NotePropertyValue ([PSCustomObject]@{})
-            }
-            $CurrentFace = $Wt.profiles.defaults.font.face
-            if ($CurrentFace -and ($WtFonts -notcontains $CurrentFace)) {
-                Write-Host "i   $WtPath keeps its own font ('$CurrentFace') -- not applied"
-            } else {
-                if ($Wt.profiles.defaults.font.PSObject.Properties.Name -contains "face") {
-                    $Wt.profiles.defaults.font.face = $WtFont
-                } else {
-                    $Wt.profiles.defaults.font | Add-Member -NotePropertyName "face" -NotePropertyValue $WtFont
-                }
-                # Weight, size and features ride with the face, never on their
-                # own: any of them left behind on someone else's family is how a
-                # hand-picked font ends up rendering at a thickness, a size or a
-                # shaping nobody chose. Inside this branch it is always OUR face
-                # being written, so the set stays coherent.
-                #
-                # `features` is ghostty's `font-feature = +liga` in WT's spelling
-                # (`1` enables, `0` disables). It is real here for the same reason
-                # it is real there: PlemolJP ships an actual `liga` table.
-                $FontProps = [ordered]@{
-                    weight   = $WtFontWeight
-                    size     = $WtFontSize
-                    features = [PSCustomObject]@{ liga = 1 }
-                }
-                foreach ($FontKey in $FontProps.Keys) {
-                    if ($Wt.profiles.defaults.font.PSObject.Properties.Name -contains $FontKey) {
-                        $Wt.profiles.defaults.font.$FontKey = $FontProps[$FontKey]
-                    } else {
-                        $Wt.profiles.defaults.font | Add-Member -NotePropertyName $FontKey -NotePropertyValue $FontProps[$FontKey]
-                    }
-                }
-            }
-        }
-
-        # The rest of the appearance. Additive-only -- see $WtAppearance above for
-        # why these do not get the bounded clobber that colorScheme and font.face do.
-        foreach ($WtKey in $WtAppearance.Keys) {
-            if ($Wt.profiles.defaults.PSObject.Properties.Name -contains $WtKey) {
-                Write-Host "i   $WtPath keeps its own '$WtKey' ($($Wt.profiles.defaults.$WtKey)) -- not applied"
-            } else {
-                $Wt.profiles.defaults | Add-Member -NotePropertyName $WtKey -NotePropertyValue $WtAppearance[$WtKey]
-            }
-        }
-
-        # Canvas pin. Bounded clobber against $WtCanvas -- see there.
-        $Canvas    = $WtCanvas[$WtTheme]
-        $CurrentBg = $Wt.profiles.defaults.background
-        if ($CurrentBg -and (@($WtCanvas.Values) -notcontains $CurrentBg)) {
-            Write-Host "i   $WtPath keeps its own 'background' ($CurrentBg) -- not applied"
-        } elseif ($Canvas) {
-            if ($Wt.profiles.defaults.PSObject.Properties.Name -contains "background") {
-                $Wt.profiles.defaults.background = $Canvas
-            } else {
-                $Wt.profiles.defaults | Add-Member -NotePropertyName "background" -NotePropertyValue $Canvas
-            }
-        } elseif ($CurrentBg) {
-            $Wt.profiles.defaults.PSObject.Properties.Remove("background")
-            Write-Host "OK  canvas pin $CurrentBg removed -- $WtTheme owns its background"
-        }
-
-        # Keybindings. Upsert by id in BOTH arrays -- same by-name rule as
-        # `schemes`, for the same reason: editing $WtBinds above has to actually
-        # propagate on re-run instead of appending a second entry.
-        # Bounded clobber, again: a chord already bound to someone else's id is
-        # reported and left alone, never stolen. WT resolves a duplicate chord to
-        # the last entry, so appending blindly would silently win that fight.
-        foreach ($Arr in @("actions", "keybindings")) {
-            if (-not ($Wt.PSObject.Properties.Name -contains $Arr)) {
-                $Wt | Add-Member -NotePropertyName $Arr -NotePropertyValue @()
-            }
-        }
-        foreach ($Bind in $WtBinds) {
-            $Clash = @($Wt.keybindings | Where-Object { $_.keys -eq $Bind.keys -and $_.id -ne $Bind.id })[0]
-            if ($Clash) {
-                Write-Host "i   $WtPath binds $($Bind.keys) to '$($Clash.id)' -- not applied"
-                continue
-            }
-            $Wt.actions = @(@($Wt.actions | Where-Object { $_.id -ne $Bind.id }) +
-                [PSCustomObject]@{
-                    id      = $Bind.id
-                    command = [PSCustomObject]@{ action = "sendInput"; input = $Bind.input }
-                })
-            $Wt.keybindings = @(@($Wt.keybindings | Where-Object { $_.id -ne $Bind.id }) +
-                [PSCustomObject]@{ id = $Bind.id; keys = $Bind.keys })
-        }
-
-        [System.IO.File]::WriteAllText($WtPath, ($Wt | ConvertTo-Json -Depth 100), $Utf8NoBom)
-        Write-Host "OK  $WtTheme applied to $WtPath"
+        $Wt.actions = @(@($Wt.actions | Where-Object { $_.id -ne $Bind.id }) +
+            [PSCustomObject]@{
+                id      = $Bind.id
+                command = [PSCustomObject]@{ action = "sendInput"; input = $Bind.input }
+            })
+        $Wt.keybindings = @(@($Wt.keybindings | Where-Object { $_.id -ne $Bind.id }) +
+            [PSCustomObject]@{ id = $Bind.id; keys = $Bind.keys })
     }
+
+    [System.IO.File]::WriteAllText($WtPath, ($Wt | ConvertTo-Json -Depth 100), $Utf8NoBom)
+    Write-Host "OK  font and appearance applied to $WtPath"
 }
 
 Write-Host ""
@@ -1540,6 +1430,6 @@ Write-Host "Done. Next steps:"
 Write-Host "  1. Restart the terminal so the new PATH takes effect."
 Write-Host "  2. Restart Claude Code."
 Write-Host "  3. If the symlinks failed: enable Developer Mode and re-run this script."
-Write-Host "  4. Windows Terminal already has the scheme and the font applied. If the"
+Write-Host "  4. Windows Terminal already has the font applied. If the"
 Write-Host "     text looks unchanged, the family name did not resolve and WT fell back"
 Write-Host "     SILENTLY -- check Appearance > Font face for what it really picked."

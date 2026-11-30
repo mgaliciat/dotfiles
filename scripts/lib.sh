@@ -45,6 +45,19 @@ link() {
   echo "✓ $dst → $src"
 }
 
+# Remove $1 only when it is a symlink into this repo. For convergent cleanup of
+# a path the repo used to link and no longer ships: on a machine that ran an
+# older version the link DANGLES, and a dangling link where another tool wants
+# to write (rex, for the theme paths) fails it. A real file or dir, or a link
+# pointing anywhere else, belongs to someone else and is left alone.
+unlink_ours() {
+  local dst="$1"
+  [[ -L "$dst" ]] || return 0
+  case "$(readlink "$dst")" in
+    "$DOTFILES"/*) rm -f "$dst"; echo "✓ removed stale symlink $dst" ;;
+  esac
+}
+
 # The portable symlink set — everything that lands in the same place on mac
 # and Linux. Lives here so that adding a file to the repo is ONE edit, not one
 # per installer. install.sh adds the mac-only Ghostty pieces on top;
@@ -61,8 +74,10 @@ link_portable() {
   link "$DOTFILES/nvim"                   "$HOME/.config/nvim"
   link "$DOTFILES/lazygit/config.yml"     "$HOME/.config/lazygit/config.yml"
   link "$DOTFILES/scripts/claude-api-env" "$HOME/.local/bin/claude-api-env"
-  link "$DOTFILES/scripts/theme"          "$HOME/.local/bin/theme"
   link "$DOTFILES/scripts/claude-wt"      "$HOME/.local/bin/claude-wt"
+  # The `theme` switcher is gone (themes are rex's now).
+  # TEMPORARY: delete once every machine has run this version.
+  unlink_ours "$HOME/.local/bin/theme"
 }
 
 # Claude Code: three mechanisms, one file each, split by WHO writes to

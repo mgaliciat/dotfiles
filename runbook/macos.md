@@ -57,9 +57,8 @@ per-machine files and the two silent guards.
 
    What it does, in order:
    - symlinks the portable set (`.zshrc`, `.zshenv`, `.zprofile`,
-     `.gitignore_global`, `nvim`, lazygit, `~/.local/bin/{claude-api-env,theme,claude-wt}`)
-     plus Ghostty (`config.ghostty` and `shaders/` into Application Support,
-     `themes/` into `~/.config/ghostty/` — two different dirs, both required);
+     `.gitignore_global`, `nvim`, lazygit, `~/.local/bin/{claude-api-env,claude-wt}`)
+     plus Ghostty (`config.ghostty` and `shaders/` into Application Support);
    - installs the missing Homebrew formulae and casks (fonts included) and Paper
      Mono by direct download, since it has no cask;
    - configures Claude Code: `settings.json` keys (additive, guarded), the
@@ -128,7 +127,7 @@ per-machine files and the two silent guards.
 
 5. `exec zsh`.
 
-6. Open Ghostty. The theme is selected in the versioned config and the font in
+6. Open Ghostty. The theme comes from rex (not this repo) and the font from
    `~/.config/ghostty/config.local`, which the installer seeded (Recursive);
    set `font-size` there. If the glyphs look wrong, check that each style
    resolves to Recursive and not to the JetBrains Mono fallback:
@@ -171,9 +170,9 @@ file does nothing on screen until `Cmd+Shift+R`.
 - **Rotated token.** `claude mcp add` errors if the name exists, so the
   installer will report "already registered" with the old header. Remove first:
   `claude mcp remove context7 -s user`, then re-run. `logbook-mcp` reads its token from 1Password on every connection, so rotating it there is enough.
-- **Ghostty "theme not found".** Themes must be under `~/.config/ghostty/themes`,
-  not beside the config. `readlink ~/.config/ghostty/themes` should point into
-  the repo; re-run the installer if not.
+- **Ghostty "theme not found".** Themes are rex's. If `~/.config/ghostty/themes`
+  is a dangling symlink into this repo (left by an older version), re-run the
+  installer: it removes it.
 - **Ghostty ignores the config entirely.** A stale plain `config` (no
   extension) in Application Support wins over `config.ghostty`. The installer
   moves it to `config.backup.<ts>`; check that dir if it came back.

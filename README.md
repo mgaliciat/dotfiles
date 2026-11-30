@@ -17,18 +17,18 @@ The design rationale (what is versioned vs. per-machine, and why every non-obvio
 | `zsh/path.zsh` | The PATH, sourced by `.zshenv` and again by `.zprofile` |
 | `zsh/.zprofile` | Login shells only: re-applies `path.zsh` after macOS's `path_helper` has reordered PATH |
 | `zsh/functions.zsh` | Shell functions, incl. `claude --api` / `code --api` (run through the API gateway, see below) |
-| `ghostty/` | Ghostty config (`config.ghostty`), the seed of the per-machine `config.local` (`config.local.default`, the font) + `themes/` (the palettes of the cross-stack theme) |
-| `nvim/` | Neovim config — lazy.nvim, modular `lua/plugins/*` (one file per plugin), `lua/themes/*` for the stack theme. Cheatsheet: `nvim/CHEATSHEET.md` |
-| `lazygit/config.yml` | lazygit theme + custom commands |
+| `ghostty/` | Ghostty config (`config.ghostty`), the seed of the per-machine `config.local` (`config.local.default`, the font) + `shaders/` |
+| `nvim/` | Neovim config — lazy.nvim, modular `lua/plugins/*` (one file per plugin). Cheatsheet: `nvim/CHEATSHEET.md` |
+| `lazygit/config.yml` | lazygit settings + custom commands |
 | `mouser/config.json` | [Mouser](https://github.com/TomBadash/Mouser) button mappings (macOS only; → `~/Library/Application Support/Mouser/`) |
 | `git/.gitignore_global` | Global gitignore — macOS noise, editor files, build dirs, **and AI-agent scratch** (`.claude/`, `.cursor/`, `.aider*`, …), excluded in every repo |
-| `scripts/` | `claude-api-env` (runs a command with the gateway env), `theme` (switches the stack theme), `claude-wt` (picks a git worktree and runs Claude Code in it, or deletes it), `lib.sh` (shared by both bash installers). All but `lib.sh` are symlinked onto `~/.local/bin` |
-| `claude/` | User-level Claude Code pieces — `CLAUDE.md` (→ `~/.claude/CLAUDE.md`), `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (the default, edited from the chat with `/statusline`; starts as craftzdog's tmux pills), `themes/`, `hooks/` (the `PreToolUse` hook that sends file edits to Edit/Write instead of the shell), and `install/` (everything the installers do to `~/.claude/`, see its README) |
+| `scripts/` | `claude-api-env` (runs a command with the gateway env), `claude-wt` (picks a git worktree and runs Claude Code in it, or deletes it), `lib.sh` (shared by both bash installers). All but `lib.sh` are symlinked onto `~/.local/bin` |
+| `claude/` | User-level Claude Code pieces — `CLAUDE.md` (→ `~/.claude/CLAUDE.md`), `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (the default, edited from the chat with `/statusline`; starts as craftzdog's tmux pills), `hooks/` (the `PreToolUse` hook that sends file edits to Edit/Write instead of the shell), and `install/` (everything the installers do to `~/.claude/`, see its README) |
 | `plugins/` | Agent plugins shared by Claude Code and Antigravity. `logbook/`: the logmd vault skills, its post-commit hook and both manifests; linked into `~/.claude/skills/` and `~/.gemini/config/plugins/` |
 | `install.sh` | macOS entry point — symlinks + Homebrew deps + Claude Code setup |
 | `install-linux.sh` | Ubuntu/Debian/WSL2 — same symlinks minus Ghostty; apt + GitHub release binaries |
-| `install-windows.ps1` | Native Windows — Claude Code pieces, Nerd Fonts and the theme for Windows Terminal only |
-| `.github/workflows/lint.yml` | CI: shellcheck + `bash -n` / `zsh -n`, Lua, JSON and Python syntax, PowerShell parse + PSScriptAnalyzer, and checks that the hand-synced pairs (theme halves, `settings.sh` ↔ `install-windows.ps1`, the logbook manifests and hooks) agree. Static only — nothing installs |
+| `install-windows.ps1` | Native Windows — Claude Code pieces, Nerd Fonts and the Windows Terminal font/keybindings only |
+| `.github/workflows/lint.yml` | CI: shellcheck + `bash -n` / `zsh -n`, Lua, JSON and Python syntax, PowerShell parse + PSScriptAnalyzer, and checks that the hand-synced pairs (`settings.sh` ↔ `install-windows.ps1`, the logbook manifests and hooks) agree. Static only — nothing installs |
 | `runbook/` | Step-by-step bring-up per OS (`macos.md`, `linux-wsl2.md`, `windows.md`): prerequisites, order of operations, verify, troubleshooting, undo |
 
 ## Setup on a new machine
@@ -51,7 +51,7 @@ cd ~/dotfiles
 
 `install.sh` is idempotent — re-run it after every `git pull`. It backs up anything it would overwrite as `<file>.backup.<timestamp>` and then:
 
-1. **Symlinks** `.zshrc`, `.zshenv`, `.zprofile`, `.gitignore_global`, ghostty (config, shaders, themes), nvim, lazygit, Mouser's `config.json`, `~/.local/bin/{claude-api-env,theme,claude-wt}`, and the Claude pieces (`~/.claude/CLAUDE.md`, `statusline-command.sh`, `statusline.sh`, `themes/*.json`, `hooks/logbook.sh`, `hooks/no-bash-edits.py`, `skills/logbook`, plus `~/.gemini/config/plugins/logbook` for Antigravity).
+1. **Symlinks** `.zshrc`, `.zshenv`, `.zprofile`, `.gitignore_global`, ghostty (config, shaders), nvim, lazygit, Mouser's `config.json`, `~/.local/bin/{claude-api-env,claude-wt}`, and the Claude pieces (`~/.claude/CLAUDE.md`, `statusline-command.sh`, `statusline.sh`, `hooks/logbook.sh`, `hooks/no-bash-edits.py`, `skills/logbook`, plus `~/.gemini/config/plugins/logbook` for Antigravity).
 2. **Installs missing Homebrew deps.** The list is `REQUIRED_FORMULAE` / `REQUIRED_CASKS` in `install.sh`: the zsh plugins, the CLI tools `.zshrc` leans on, `neovim`, `lazygit`, `jq` (step 3 needs it); casks `ghostty`, `1password-cli` and the fonts `ghostty/config.local.default` names.
 3. **Configures Claude Code** — additive, nothing you set by hand on that machine is clobbered; the one list that converges is `permissions.ask`/`deny`, where the repo's rules are unioned into whatever the machine has. Split by who writes `~/.claude/settings.json` (`claude/install/README.md`): our `jq` merges (statusline, base permissions, no attribution trailer, the logbook `PostToolUse` hook, the `no-bash-edits` `PreToolUse` hook, `CLAUDE_CODE_THRIFTY_SONIC=0`), the external binaries' own setup ([`codebase-memory-mcp`](https://github.com/DeusData/codebase-memory-mcp), the `context7` MCP endpoint, the `gh-stack` skill), and the plugin CLI (currently nothing). It also uninstalls [`rtk`](https://github.com/rtk-ai/rtk), which earlier versions installed: its hook in `settings.json`, the binary, its config and data dirs.
 4. Installs the `gh-stack` extension for `gh`, and [Mouser](https://github.com/TomBadash/Mouser) from its latest GitHub release if `/Applications/Mouser.app` is missing (there is no cask). Removes what the retired tmux setup left behind: the `~/.config/tmux` link and the tmux-claude-hatch clone.
@@ -75,14 +75,9 @@ After a `git pull`, files are already current through the symlinks, **but runnin
 | `lazygit/*` | Reopen lazygit |
 | `install*.sh`, `claude/install/*` | Re-run `./install.sh` |
 
-## The stack theme
+## Themes
 
-One theme id spans Ghostty and nvim (and Windows Terminal, derived from the Ghostty file at install time). Selection is a versioned value in each config — `theme <id>` rewrites the two lines, then commit and pull on the other machines:
-
-- `ghostty/config.ghostty` → `theme = <id>`
-- `nvim/lua/config/options.lua` → `vim.g.theme = "<id>"`
-
-Currently `solarized-patched`. The mechanics are in `CLAUDE.md` ("The stack theme") and each palette's provenance in [`ghostty/themes/README.md`](ghostty/themes/README.md); the palettes live in `ghostty/themes/` and `nvim/lua/themes/`.
+None here. Colours are handled by rex, outside this repo; nothing versioned selects a theme. What needs a colour (the zsh prompt, the status line, `claude-wt`, bat, fzf, lualine/incline/bufferline in nvim) reads it from the terminal's ANSI slots or the active nvim colorscheme, so it follows whatever rex applies.
 
 ## Claude Code through an API gateway
 
@@ -92,7 +87,7 @@ The env file holds a credential: per-machine, `chmod 600`, never versioned, and 
 
 ## Claude Code per worktree
 
-`claude-wt` (on PATH, from any directory inside a git repo) lists the repo's worktrees in a full-screen fzf picker: one row per worktree with its branch, uncommitted changes (`±3`), ahead/behind its upstream (`↑2 ↓1`) and the age of its last commit, and a details pane with the upstream, the changed files and the commit graph of the highlighted one. Colours are ANSI only, so it follows the stack theme; Enter runs `claude` at the root of that worktree, Ctrl-D deletes it (`git worktree remove` after a y/N, a second y/N before forcing a dirty or locked one, then an offer to `git branch -d` its branch), Esc cancels. The main worktree and the one you are standing in cannot be deleted from here. The list is always shown, even with a single worktree: Claude only starts on an Enter. Arguments go to `claude` (`claude-wt -c` resumes that worktree's last conversation), and `claude-wt --api …` launches through the gateway like `claude --api`. Without fzf it falls back to a numbered prompt (`3` launches, `d3` deletes). When Claude exits you are back in the directory you started from: a script cannot `cd` its parent shell.
+`claude-wt` (on PATH, from any directory inside a git repo) lists the repo's worktrees in a full-screen fzf picker: one row per worktree with its branch, uncommitted changes (`±3`), ahead/behind its upstream (`↑2 ↓1`) and the age of its last commit, and a details pane with the upstream, the changed files and the commit graph of the highlighted one. Colours are ANSI only, so it follows the terminal theme; Enter runs `claude` at the root of that worktree, Ctrl-D deletes it (`git worktree remove` after a y/N, a second y/N before forcing a dirty or locked one, then an offer to `git branch -d` its branch), Esc cancels. The main worktree and the one you are standing in cannot be deleted from here. The list is always shown, even with a single worktree: Claude only starts on an Enter. Arguments go to `claude` (`claude-wt -c` resumes that worktree's last conversation), and `claude-wt --api …` launches through the gateway like `claude --api`. Without fzf it falls back to a numbered prompt (`3` launches, `d3` deletes). When Claude exits you are back in the directory you started from: a script cannot `cd` its parent shell.
 
 ## Per-machine config (not versioned)
 
@@ -113,4 +108,4 @@ The env file holds a credential: per-machine, `chmod 600`, never versioned, and 
 
 ## License
 
-[MIT](LICENSE). Third-party pieces keep their own: the `solarized-osaka` palette is craftzdog's plugin's, and the themes ported from elsewhere name their source in [`ghostty/themes/README.md`](ghostty/themes/README.md).
+[MIT](LICENSE). Third-party pieces keep their own.

@@ -22,9 +22,7 @@ pinned to SHAs) runs static checks only:
   `claude/hooks/*.py` parsed against the 3.9 grammar (the Mac's `/usr/bin/python3`),
   and the PowerShell parser plus PSScriptAnalyzer at Error severity over the four
   `.ps1` files;
-- the pairs kept in sync by hand: `scripts/theme` bare (the two selection lines agree),
-  every `ghostty/themes/<id>` has its nvim half and the reverse (`solarized-osaka`'s is
-  `nvim/lua/plugins/solarized-osaka.lua`), every key `settings.sh` sets is mentioned in
+- the pairs kept in sync by hand: every key `settings.sh` sets is mentioned in
   `install-windows.ps1`, the two logbook manifests agree on name/version/description/
   author, and `logbook.sh` and `logbook.ps1` hand the model the same reminder (the `.sh`
   em dash folded to the `.ps1`'s ASCII `-`);
@@ -38,12 +36,12 @@ running the installer.
 | Path | What |
 |---|---|
 | `zsh/` | `.zshrc` (interactive), `.zshenv` (env), `path.zsh` (PATH, sourced by `.zshenv` and again by `.zprofile` after macOS's `path_helper`), `functions.zsh` |
-| `ghostty/` | `config.ghostty` + `themes/` |
+| `ghostty/` | `config.ghostty`, `config.local.default`, `shaders/` |
 | `mouser/` | `config.json` for Mouser (mac only; no cask, `install.sh` pulls the release zip) |
-| `nvim/` | lazy.nvim, `lua/plugins/*` one file per plugin, `lua/themes/*` |
-| `claude/` | User-level Claude Code: `CLAUDE.md`, `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (edited with `/statusline`), `themes/`, `hooks/`, `install/` |
+| `nvim/` | lazy.nvim, `lua/plugins/*` one file per plugin |
+| `claude/` | User-level Claude Code: `CLAUDE.md`, `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (edited with `/statusline`), `hooks/`, `install/` |
 | `plugins/` | Plugins shared by Claude Code and Antigravity. `logbook/` carries two manifests (`.claude-plugin/plugin.json`, `plugin.json`), `skills/`, `rules/`, `hooks/` |
-| `scripts/` | `lib.sh` (shared by both bash installers), `claude-api-env`, `theme`, `claude-wt` |
+| `scripts/` | `lib.sh` (shared by both bash installers), `claude-api-env`, `claude-wt` |
 | `runbook/` | Operator bring-up per OS |
 
 `README.md` is the map of the repo; this file is the rationale.
@@ -71,42 +69,21 @@ Sourced in that fixed order by `install_claude`. `permissions.json` is the singl
 of truth for permissions, read by `settings.sh` with `jq --slurpfile` and by
 `install-windows.ps1` with `ConvertFrom-Json`.
 
-### The stack theme
+### Themes are not here
 
-One theme id spanning Ghostty + nvim, plus Windows Terminal as an independent
-third layer. Selection is a direct versioned value in each config:
+Colours belong to rex, outside this repo: no config here selects a theme or carries a
+palette (no `theme =` in Ghostty, no nvim colorscheme plugin, no lazygit `theme:` block,
+no Claude Code custom theme, no Windows Terminal scheme). What stays is
+theme-agnostic: everything that needs a colour asks for an ANSI index (the zsh prompt,
+`statusline.sh`, `claude-wt`, `BAT_THEME=ansi`, fzf's `--color=16`) or derives it from
+the active nvim colorscheme's highlight groups (incline, bufferline, lualine `auto`), so
+it follows whatever rex applies. Don't add a theme back here.
 
-- `theme = <id>` in `ghostty/config.ghostty`
-- `vim.g.theme = "<id>"` in `nvim/lua/config/options.lua`
-- `$WtTheme` in `install-windows.ps1` (generated from `ghostty/themes/<id>` at install time)
-- `theme = "custom:<id>"` in `~/.claude/settings.json`, written by `settings.sh` from
-  ghostty's `theme =` line whenever `claude/themes/<id>.json` exists (convergent, the one
-  settings key that is), pointing at that Claude Code custom theme
-
-`scripts/theme <id>` (on PATH as `theme`) rewrites the first two lines, regenerates
-lazygit's `theme:` block from the ghostty palette, and reports a pinned
-`background =`/`foreground =` in `config.ghostty` rather than touching it. It leaves
-`$WtTheme` alone on purpose: Windows is independent. CI runs it bare, which fails when
-the two selection lines disagree.
-
-Adding a theme = its two definitions (`ghostty/themes/<id>`,
-`nvim/lua/themes/<id>.lua`). The nvim module wraps its spec in
-`require("themes._base")`, which maps the palette onto tokyonight's slots and paints
-the fixed-role groups (cursorline, floats, telescope frame, gitsigns, markdown code);
-the module passes only what that theme does differently — its own `on_colors` /
-`on_highlights`, which run after the shared ones, and an optional `code` table for
-markdown code colours. The spec is documented in `_base.lua`'s header. The one
-exception is `solarized-osaka`: no `nvim/lua/themes/` module, it is rendered by its own
-plugin (`nvim/lua/plugins/solarized-osaka.lua`), and `scripts/theme` accepts that id by
-name. Provenance of each palette is in
-`ghostty/themes/README.md`. The Claude Code theme is optional and exists for a canvas
-the brand colours cannot read on, or for a theme whose accent should carry into the TUI
-(`dia-de-muertos`): `base: light-ansi`/`dark-ansi` makes the TUI take its colours from the
-terminal's ANSI slots, and `overrides.claude` re-tunes the spinner. A Ghostty shader is
-optional the same way: `ghostty/shaders/<id>.glsl` belongs to theme `<id>`, and
-`scripts/theme` uncomments its `custom-shader` line on selecting it and comments it out
-on selecting anything else (`blueprint`). A shader not named after a theme (`crt`) is
-left alone.
+The installers carry TEMPORARY convergent cleanups for what older versions linked
+(`~/.local/bin/theme`, `~/.config/ghostty/themes`, `~/.claude/themes/*.json`, and a
+`custom:<id>` Claude Code `theme` naming one of the removed themes). They only remove
+symlinks that point into this repo (`unlink_ours` in `lib.sh`), so anything rex writes
+there is left alone.
 
 ### The per-machine split
 

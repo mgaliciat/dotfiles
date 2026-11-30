@@ -2,10 +2,11 @@
 
 **Narrow scope, on purpose.** zsh and nvim do not run natively, so this
 is not a port of the stack. `./install-windows.ps1` covers: the Claude Code
-pieces, `git/.gitignore_global`, Nerd Fonts, the stack theme as a Windows
-Terminal colour scheme, and two Windows Terminal keybindings for Claude. For a
+pieces, `git/.gitignore_global`, Nerd Fonts, the Windows Terminal font and
+appearance, and two Windows Terminal keybindings for Claude. No colour scheme:
+themes are rex's job. For a
 real shell on a Windows box use WSL2 and follow [`linux-wsl2.md`](linux-wsl2.md)
-inside the distro — then come back here for the fonts and the theme, which the
+inside the distro — then come back here for the fonts, which the
 distro cannot install.
 
 Read [`README.md`](README.md) in this folder first for the two silent guards.
@@ -20,7 +21,7 @@ Read [`README.md`](README.md) in this folder first for the two silent guards.
   until you enable Developer Mode and re-run.
 - **Claude Code** on PATH, if you want the `context7` MCP server registered on
   the first pass.
-- **Windows Terminal**, for the theme, font and keybinding blocks. Absent, they
+- **Windows Terminal**, for the font and keybinding blocks. Absent, they
   skip.
 - Optional: **scoop** (for the Nerd Fonts — install it in a *non-admin* shell,
   its installer refuses elevation), **`gh`** (`winget install --id GitHub.cli`,
@@ -82,14 +83,11 @@ fallback for symlinks, and scoop refuses to run under it.
    - the `gh-stack` extension and skill, if `gh` / `npx` are present;
    - Nerd Fonts: Maple Mono NF and Monaspace NF via scoop, PlemolJP Console NF
      by direct download (per-user registry entry, no logout needed);
-   - a Windows Terminal colour scheme generated from `ghostty/themes/<$WtTheme>`,
-     the font `$WtFont` at weight `$WtFontWeight` and size `$WtFontSize` with
+   - in Windows Terminal, the font `$WtFont` at weight `$WtFontWeight` and size `$WtFontSize` with
      `liga` on, the rest of the ghostty look in WT's spelling (`$WtAppearance`:
      `opacity` + `useAcrylic`, `cursorShape`, `padding`, `bellStyle`,
-     `historySize`, `adjustIndistinguishableColors`; his `foreground` override
-     is off), the canvas pin `background` `#031219` only while `$WtTheme` is
-     `solarized-patched` (`$WtCanvas`; removed again under any other theme),
-     and the keybindings `ctrl+shift+l` → `claude`,
+     `historySize`, `adjustIndistinguishableColors`; no `foreground` or
+     `background`, colours are the theme's), and the keybindings `ctrl+shift+l` → `claude`,
      `ctrl+shift+y` → `claude --dangerously-skip-permissions`.
      `$WtAppearance` is **additive-only**: a key already present in
      `profiles.defaults` is reported and left alone.
@@ -141,14 +139,10 @@ If a mac/Linux change looks missing here, that is where to look.
   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned; irm get.scoop.sh | iex
   ```
 
-- **Windows Terminal theme block skipped, "settings.json has // comments".**
+- **Windows Terminal block skipped, "settings.json has // comments".**
   WT's file is JSONC and `ConvertFrom-Json` refuses comments. Remove the `//`
   lines by hand (or let WT rewrite the file once from its own Settings UI) and
   re-run. The script never regex-strips them — `"https://…"` would match.
-- **Theme applied but colours did not change.** The block only overwrites
-  `colorScheme` when the current value is a member of the family
-  (`ghostty/themes/`). A scheme you picked by hand in the WT UI is reported and
-  left alone. Switch it to the family in the UI once, then the installer owns it.
 - **The font looks like the fallback.** A family WT cannot resolve falls back
   silently. The oracle is `[System.Windows.Media.Fonts]::SystemFontFamilies`,
   not GDI. Two names bite here: Google Sans Code is `Google Sans Code Monospace`

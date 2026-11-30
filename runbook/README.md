@@ -17,7 +17,7 @@ wins and the runbook has drifted — fix the runbook.
 
 A WSL2 box is **two** runbooks: `linux-wsl2.md` inside the distro for the shell
 stack, and `windows.md` on the Windows side for the fonts and the Windows
-Terminal theme — nothing inside WSL can install a font the terminal can see.
+Terminal font — nothing inside WSL can install a font the terminal can see.
 
 ## Before any installer — what the repo cannot bring
 

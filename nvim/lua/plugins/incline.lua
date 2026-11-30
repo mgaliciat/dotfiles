@@ -18,13 +18,12 @@
 --
 -- Colours are DERIVED from the active colorscheme, not hardcoded.
 -- craftzdog reads `solarized-osaka.colors` directly, which only works
--- because that is the one theme he ships; here `vim.g.theme` selects
--- from a whole matrix (see lua/config/options.lua), so the palette is
--- pulled out of highlight groups every theme is guaranteed to define.
--- `Normal` has no bg under a transparent theme, hence the fallback to
--- `NormalFloat`, which the `floats = "dark"` style keeps opaque. That
--- fallback is the live path under solarized-patched: without it the
--- inactive label would paint its text in the fg colour on its own bg.
+-- because that is the one theme he ships; here the colorscheme is not
+-- the repo's to pick, so the palette is pulled out of highlight groups
+-- every colorscheme is guaranteed to define.
+-- `Normal` has no bg under a transparent colorscheme, hence the fallback
+-- to `NormalFloat`, which most keep opaque: without it the inactive
+-- label would paint its text in the fg colour on its own bg.
 
 return {
   "b0o/incline.nvim",

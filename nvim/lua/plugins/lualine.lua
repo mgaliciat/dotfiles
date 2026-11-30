@@ -1,9 +1,9 @@
 -- ─── lualine.nvim ─────────────────────────────────────────────
 -- Statusline. Theme = "auto" → lualine detects the active
 -- colorscheme and applies the lualine theme that plugin exports
--- (solarized-osaka, tokyonight, etc. all ship their own).
+-- (most colorschemes ship their own).
 -- craftzdog pattern: never hardcode a palette here, let the
--- colorscheme rule. You change `vim.g.theme` → the statusline
+-- colorscheme rule. Change the colorscheme → the statusline
 -- syncs by itself.
 --
 -- The right side answers "which tools are on this buffer?" — with 16

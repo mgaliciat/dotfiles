@@ -35,7 +35,7 @@
 ')
 
 # 24-bit hex on purpose: craftzdog's exact values, so this does not follow the
-# stack theme the way statusline.sh (plain ANSI) does.
+# terminal theme the way statusline.sh (plain ANSI) does.
 fg() { printf '\033[38;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 bg() { printf '\033[48;2;%d;%d;%dm' "0x${1:0:2}" "0x${1:2:2}" "0x${1:4:2}"; }
 BASE2=eee8d5 BASE02=073642 BASE1=93a1a1 INK=15161e BLUE=278bd3 MAGENTA=d33682

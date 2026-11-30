@@ -25,11 +25,9 @@ unioned with the repo's rules on every run (and `retired` rules are stripped fro
 lists), so a tightening reaches machines that already had a deny list; `allow` keeps the guard.
 `statusLine.refreshInterval` is written as 1 (the context bar animates one frame per run), and a
 machine still on exactly 60 — this file's old default, so never a hand-picked value — moves to 1.
-And `theme`: it is a layer of the
-versioned stack theme, so it is written from ghostty's `theme =` line on every run whenever a
-`claude/themes/<id>.json` exists for that id. It also symlinks the versioned pieces of `claude/` —
-`statusline-command.sh` (the default `statusLine` on a fresh machine, and the file `/statusline` edits from the chat, so its changes land in the repo) and `statusline.sh`, the user-level `CLAUDE.md`, `hooks/logbook.sh`, `hooks/no-bash-edits.py`, every Claude Code colour theme
-in `themes/` (the stack theme's fourth layer), and the skill plugin we author
+`theme` is not written: themes are rex's job, outside this repo (a `custom:<id>` left behind by an
+older version, naming one of the repo's removed themes, is deleted once). It also symlinks the versioned pieces of `claude/` —
+`statusline-command.sh` (the default `statusLine` on a fresh machine, and the file `/statusline` edits from the chat, so its changes land in the repo) and `statusline.sh`, the user-level `CLAUDE.md`, `hooks/logbook.sh`, `hooks/no-bash-edits.py`, and the skill plugin we author
 (`skills/logbook`), one `link` per item and never the parent dir.
 
 The two hooks are the entries here that cannot use the `_settings_set_if_absent` helper:
