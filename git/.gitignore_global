@@ -84,6 +84,10 @@ docs/specs/
 docs/research/
 planners/
 
+# Local CI scratch. Ignores the whole directory: a project that versions its
+# `.ci/` needs a `!.ci/` negation in its own .gitignore, which wins over this file.
+.ci/
+
 # WireMock. Note this ignores the WHOLE directory, stubs included — a project
 # that versions its `mappings/` + `__files/` as the contract needs a
 # `!wiremock/` negation in its own .gitignore, which wins over this file.
