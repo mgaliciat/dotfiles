@@ -7,7 +7,7 @@
 # file from here: they write it themselves.
 #
 # Sourced by install.sh and install-linux.sh — NOT a standalone executable:
-# it assumes `link()`, `$DOTFILES` and `$TS` from the parent installer, and
+# it assumes `link()`, `unlink_ours()`, `$DOTFILES` and `$TS` from the parent installer, and
 # that jq is already installed (the installers run their deps block first).
 
 SETTINGS="$HOME/.claude/settings.json"
@@ -98,27 +98,13 @@ for _stale in "$HOME/.claude/skills/team" \
 done
 unset _stale
 
-# ── Claude Code colour theme → ~/.claude/themes/ ──
-# The stack theme's fourth layer. Claude Code paints its spinner and accents in
-# the brand colours by truecolor, and over a canvas they were never tuned for
-# they wash out. A custom theme is the only lever: `base: light-ansi` /
-# `dark-ansi` makes the TUI take its colours from the terminal's own 16 ANSI
-# slots — the ones each ghostty/themes/<id> already tunes — and
-# `overrides.claude` re-tunes the spinner, on a light canvas darkened until it
-# clears 3:1. The file is JSON, so there is no `.conf`/`.lua` twin.
-#
-# Legibility is not the only reason one exists: `solarized-patched` re-tunes the
-# diffs, `dia-de-muertos` carries its accent into the spinner. One theme per stack
-# id that wants one, named after the id. Per-ITEM links
-# for the same reason as the agents: ~/.claude/themes/ is a real per-machine dir
-# (`/theme` → "New custom theme…" writes there too). Every JSON in the repo dir
-# is linked, so adding a theme is one file. Claude Code hot-reloads the dir;
-# only its CREATION needs one restart. ACTIVATION follows the stack theme, see
-# the `theme` block further down.
-mkdir -p "$HOME/.claude/themes"
-for _theme in "$DOTFILES"/claude/themes/*.json; do
-  [[ -f "$_theme" ]] || continue
-  link "$_theme" "$HOME/.claude/themes/$(basename "$_theme")"
+# ── convergent cleanup: the Claude Code colour themes ──
+# The repo used to link claude/themes/*.json into ~/.claude/themes/. Themes are
+# rex's now, so those links dangle; only links into this repo go (unlink_ours),
+# anything rex or `/theme` wrote there is left alone.
+# TEMPORARY: delete once every machine has run this version.
+for _theme in "$HOME"/.claude/themes/*.json; do
+  unlink_ours "$_theme"
 done
 unset _theme
 
@@ -277,32 +263,24 @@ if [[ "$(jq -r '.statusLine.refreshInterval // empty' "$SETTINGS")" == 60 ]]; th
     "could not move statusLine.refreshInterval off 60 — settings.json left untouched"
 fi
 
-# ── theme: follows the stack theme ──
-# The ONE key here that is convergent rather than guarded. The stack theme is a
-# versioned selection by design — `theme =` in config.ghostty is the source of
-# truth and a `git pull` is meant to repaint every machine — and Claude Code is
-# a layer of it, so a value `/theme` picked on one host is exactly the drift
-# the other layers refuse to carry. The id is READ from ghostty's line, not
-# repeated here, so a theme swap stays a change to the selection lines alone.
-#
-# `custom:<slug>` is what `/theme` itself stores for a ~/.claude/themes/<slug>.json
-# (slug = filename). Only acts when the repo carries a JSON for the active id:
-# a stack theme without one — where Claude Code's own brand colours read fine and
-# nothing else asked for a re-tune — leaves whatever the machine had.
-_stack_theme="$(sed -nE 's/^theme = (.+)$/\1/p' "$DOTFILES/ghostty/config.ghostty" | head -n 1)"
-if [[ -n "$_stack_theme" && -f "$DOTFILES/claude/themes/$_stack_theme.json" ]]; then
-  if [[ "$(jq -r '.theme // ""' "$SETTINGS")" == "custom:$_stack_theme" ]]; then
-    echo "✓ theme already custom:$_stack_theme (follows ghostty's theme line)"
-  else
-    _settings_apply '.theme = $t' \
-      "theme set to custom:$_stack_theme (follows ghostty's theme line)" \
-      "could not set theme — settings.json left untouched" \
-      --arg t "custom:$_stack_theme"
-  fi
-else
-  echo "i   no claude/themes/${_stack_theme:-?}.json — Claude Code theme left as is"
-fi
-unset _stack_theme
+# ── theme: drop a selection that points at a removed theme ──
+# settings.sh used to write `theme = "custom:<id>"` for the repo's own Claude
+# Code themes. With their files gone (cleanup above) that value names a theme
+# that no longer exists, so it is removed and Claude Code falls back to its
+# default until rex or `/theme` picks one. Only the repo's own ids, and only
+# when no file of that name exists, so a theme rex installed is never touched.
+# TEMPORARY: delete once every machine has run this version.
+_theme_sel="$(jq -r '.theme // ""' "$SETTINGS")"
+case "$_theme_sel" in
+  custom:blueprint|custom:dia-de-muertos|custom:flexoki-light|custom:modus-vivendi|custom:slate|custom:solarized-patched)
+    if [[ ! -e "$HOME/.claude/themes/${_theme_sel#custom:}.json" ]]; then
+      _settings_apply 'del(.theme)' \
+        "theme $_theme_sel removed (its file is gone; themes are rex's now)" \
+        "could not remove theme — settings.json left untouched"
+    fi
+    ;;
+esac
+unset _theme_sel
 
 # ── permissions.allow / ask / deny ──
 # The lists live in claude/install/permissions.json — single source of truth

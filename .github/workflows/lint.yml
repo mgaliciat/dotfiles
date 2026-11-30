@@ -32,7 +32,7 @@ jobs:
           shellcheck --version
           shellcheck -x \
             install.sh install-linux.sh \
-            scripts/lib.sh scripts/claude-api-env scripts/theme scripts/claude-wt \
+            scripts/lib.sh scripts/claude-api-env scripts/claude-wt \
             claude/install/*.sh plugins/logbook/hooks/logbook.sh claude/statusline.sh claude/statusline-command.sh
 
       # Every loop here collects failures in $failed and exits on it. A plain
@@ -43,47 +43,9 @@ jobs:
         run: |
           failed=0
           for f in install.sh install-linux.sh scripts/lib.sh \
-                   scripts/claude-api-env scripts/theme scripts/claude-wt \
+                   scripts/claude-api-env scripts/claude-wt \
                    claude/install/*.sh plugins/logbook/hooks/logbook.sh claude/statusline.sh claude/statusline-command.sh; do
             if bash -n "$f"; then echo "ok    $f"; else echo "FAIL  $f"; failed=1; fi
-          done
-          exit $failed
-
-      # With no argument scripts/theme only reads: it prints the id each layer
-      # selects and exits 1 when ghostty and nvim disagree.
-      - name: stack theme in sync
-        run: scripts/theme
-
-      # A theme is its two definitions (CLAUDE.md), so each must have the other.
-      # ghostty → nvim goes through scripts/theme's own valid_id (--list prints
-      # exactly the ids that pass it) rather than restating the rule here; ids
-      # are matched as any field of a line, not by column, so the mark column can
-      # change. --list is captured on its own line because the step's `bash -e`
-      # has no pipefail, and a crash inside a pipe would go unnoticed.
-      # valid_id lets solarized-osaka through with no nvim theme module because
-      # nvim renders it through its plugin spec, and does not check that the spec
-      # exists; so that is checked here.
-      # nvim/lua/themes/_*.lua are shared helpers (_base.lua), not themes.
-      - name: every theme has both definitions
-        run: |
-          listed=$(scripts/theme --list)
-          failed=0
-          for f in ghostty/themes/*; do
-            id=$(basename "$f")
-            [ "$id" = README.md ] && continue
-            if awk -v id="$id" '{ for (i = 1; i <= NF; i++) if ($i == id) found = 1 } END { exit !found }' <<<"$listed"; then
-              echo "ok    $id"
-            else echo "FAIL  $id: not selectable, nvim/lua/themes/$id.lua is missing"; failed=1; fi
-          done
-          if [ -f ghostty/themes/solarized-osaka ] && [ ! -f nvim/lua/plugins/solarized-osaka.lua ]; then
-            echo "FAIL  solarized-osaka: nvim/lua/plugins/solarized-osaka.lua is missing"; failed=1
-          fi
-          for f in nvim/lua/themes/*.lua; do
-            id=$(basename "$f" .lua)
-            case $id in _*) continue ;; esac
-            if [ ! -f "ghostty/themes/$id" ]; then
-              echo "FAIL  $id: nvim/lua/themes/$id.lua has no ghostty/themes/$id"; failed=1
-            fi
           done
           exit $failed
 
@@ -150,8 +112,7 @@ jobs:
         run: |
           failed=0
           for f in claude/install/permissions.json nvim/lazy-lock.json \
-                   plugins/logbook/.claude-plugin/plugin.json plugins/logbook/plugin.json \
-                   claude/themes/*.json; do
+                   plugins/logbook/.claude-plugin/plugin.json plugins/logbook/plugin.json; do
             if jq empty "$f"; then echo "ok    $f"; else echo "FAIL  $f"; failed=1; fi
           done
           exit $failed

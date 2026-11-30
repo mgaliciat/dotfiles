@@ -1,80 +1,13 @@
 # ═══════════════════════════════════════════════════════════════
 #  Ghostty — Claude Code edition
-#  Active theme: see the `theme =` line below (a custom from ghostty/themes/,
-#  the "stack theme" family). Typeface: Recursive.
+#  Colours: not set here. The theme is owned by rex, outside this repo, so
+#  this file carries no `theme =`, no palette and no canvas pin.
 #
 #  NOTE: Ghostty does NOT allow inline comments on the same line
 #  as a value. They always go on their own line.
 # ═══════════════════════════════════════════════════════════════
 
-# ─── theme ────────────────────────────────────────────────────
-# Accepts a custom one from ghostty/themes/ (the stack family, below) or a
-# Ghostty built-in (469 available, list them with `ghostty +list-themes`
-# or preview at https://ghosttythemes.com).
-# Warm built-in picks: Gruvbox Material Dark, Gruvbox Dark Hard, Everforest
-# Dark Hard, Kanagawa Wave (dark) — Gruvbox Material Light, Rose Pine
-# Dawn, Catppuccin Latte, Kanagawa Lotus (light). Solarized pick:
-# Solarized Dark Patched (craftzdog style). Flexoki Light is ported below.
-#
-# NOTE: this `theme =` is THE active selection and the source of truth. Since
-# the file is versioned, a `git pull` propagates the theme to the other
-# machines. To change the look: `theme <id>` (scripts/theme edits this line
-# and the equivalent one in nvim — they share the id), then commit.
-#
-# `solarized-patched` is the theme craftzdog's Ghostty names, "Solarized Dark
-# Patched" (provenance in the theme file), under his canvas and glass: the
-# `background` pin and the opacity and blur below. It is a versioned copy of
-# the Ghostty built-in, selected by the copy, not the built-in name: the
-# built-in lives inside Ghostty.app, where nvim and Windows Terminal cannot
-# reach it, which would break the one-id rule. `modus-vivendi` (Emacs's Modus
-# Vivendi, white on pure black) and `flexoki-light`, the light one, are copies
-# of the same kind. `slate` is the soft blue-grey dark one.
-theme = solarized-patched
-
-# Custom themes — they live in `ghostty/themes/` (symlinked to
-# <config-dir>/themes/ by install.sh). Canonical family of the stack (same
-# id in Ghostty/nvim; to flip the look you edit the 2 configs):
-#   · solarized-osaka — deep-ocean craftzdog style (near-black blue). In
-#     Ghostty it's the `solarized-osaka` theme; the palette comes from the nvim plugin.
-#   · solarized-patched — the "Solarized Dark Patched" cut, ported hex-verbatim
-#     from the Ghostty built-in of that name, minus its one purple: ANSI 13
-#     violet is a brighter rose. Darker canvas (#001e27) and every accent
-#     re-tuned against canonical.
-#   · retta — port of the Eclipse "Retta" theme: true black + cream text,
-#     pumpkin keywords (#e79e3c).
-#   · dia-de-muertos — the night of the vigil: morado canvas (#1d1022),
-#     cempasúchil cursor (#fc9417), rosa mexicano, talavera, turquoise, bone
-#     text. Hues from the altar, everything else set in OKLCH.
-#   · blueprint — a drafting sheet at night: near-black canvas (#0a0a0a), cyan
-#     drafting-line cursor (#4be4ff), redline red, cyanotype-white text. Comes
-#     with its own shader (shaders/blueprint.glsl), switched with the theme.
-#   · flexoki-light — the one light theme: Flexoki's printing inks on warm
-#     paper (#fffcf0), ink #100f0f, Solarized's hues and no purple.
-#   · slate — Tailwind's slate greys at night: soft blue-grey canvas
-#     (#0f172a), sky cursor (#38bdf8), Tailwind's 400 accents, no purple.
-#   · modus-vivendi — Emacs's Modus Vivendi, hex verbatim from modus-themes.el:
-#     white on pure black, lavender keywords (#b6a0ff), teal types, blue
-#     strings, pink function names. Every accent at 7:1 or more.
-# ─── canvas overrides ─────────────────────────────────────────
-# These WIN over the theme's own values regardless of order, so whatever is
-# uncommented here is what the terminal actually looks like.
-#
-# `background = #031219` is a deep ocean near-black blue over the patched cut's
-# own #001e27. Comment it out when the active theme should own its canvas
-# (`dia-de-muertos`, light themes).
-#
-# `foreground` is off, so the text is the theme's own (#708284 under
-# solarized-patched, 4.72:1 on #031219). Solarized keeps body text muted on
-# purpose so the accents carry the meaning. Louder options: #819090 (the cut's
-# base1, 5.73:1), #eae3cb (its ANSI white, warmer) or #ffffff (19.01:1).
-# Terminal only: nvim keeps its own theme's fg either way.
-#
-# `background` pins the osaka canvas over the theme's own. On for
-# `solarized-patched`; off under `dia-de-muertos`, whose morado canvas
-# (#1d1022) is the theme, and under `flexoki-light`, whose paper is.
-background = #031219
-# foreground = #ffffff
-
+# ─── colour ───────────────────────────────────────────────────
 # Display P3 wide-gamut — orange and cream saturate more on M-chip / Retina
 # screens. No downside on non-P3 machines. `srgb` (Ghostty's default) is the
 # choice for a palette that must match a browser exactly: `display-p3` reads
@@ -96,12 +29,7 @@ window-colorspace = display-p3
 # mid-tone light canvas (e.g. sage #abbab9) brand colours sit at 1.1–1.8:1 and
 # 3.0 rewrites all of them into dark mud.
 #
-# 1.1 under the dark themes (`solarized-patched` now), 3.0 while `flexoki-light` is
-# active. Over its paper it touches only what falls short: bright yellow and
-# cyan (ANSI 11/14, 2.3 and 2.8:1, which `bold-color = bright` paints on every
-# bold yellow/cyan),
-# nvim's whitespace marks and borders, and truecolor greys apps bring along.
-# Claude orange (3.04:1) and every Flexoki 600 accent pass untouched.
+# 1.1 under a dark theme, 3.0 under a light one.
 minimum-contrast = 1.1
 
 # ─── typography ───────────────────────────────────────────────
@@ -132,10 +60,6 @@ faint-opacity = 0.7
 
 # Bold uses the bright half of the palette rather than the same colour at a
 # heavier weight, so it reads as different from body text by colour too.
-# Under slate the brights are Tailwind's 300s, a step lighter than the 400
-# normals. Under flexoki-light they are Flexoki's lighter 400 accents, so a bold
-# colour steps lighter, not louder; `minimum-contrast` at 3.0 keeps the two that
-# would wash out there (yellow, cyan) at 3:1.
 bold-color = bright
 
 # ─── window ───────────────────────────────────────────────────
@@ -151,16 +75,13 @@ bold-color = bright
 macos-titlebar-style = transparent
 
 # GLASS. On: craftzdog's pair, opacity 0.9 and Ghostty's gaussian blur at
-# radius 20 (`background-blur` takes the radius directly), over the #031219
-# canvas pinned above. Solid is `background-opacity = 1.0` + `background-blur =
-# 0`, which is what `blueprint` wants: its grid shader reads as paper only over
-# a canvas that holds still.
+# radius 20 (`background-blur` takes the radius directly). Solid is
+# `background-opacity = 1.0` + `background-blur = 0`.
 #
-# The other half of this lives in nvim: `transparent = true` on the ACTIVE theme's
-# spec. Without it nvim paints an opaque canvas over the glass and the seam shows
-# at every split edge, so the two move together, and a theme swap means checking
-# the new spec carries it. A light theme cannot take glass: a light canvas over
-# the glass is unreadable (see colorscheme.lua).
+# The other half of this lives in nvim: a colorscheme that paints its own
+# canvas shows a seam at every split edge over the glass, so the nvim theme
+# wants its transparent option on. A light theme cannot take glass: a light
+# canvas over the glass is unreadable.
 #
 # Other glass options, in place of the gaussian blur:
 #   background-opacity = 0.9 + background-blur = macos-glass-clear  (the
@@ -183,9 +104,7 @@ background-blur = 20
 # wants no band behind a line paints that line the canvas colour; with cells
 # opaque, that block renders solid while the window around it is glass, so the
 # "invisible" band comes out as a darker rectangle. Only when cells share the
-# window's opacity does canvas-coloured mean actually unseen. claude/themes/
-# solarized-patched.json depends on exactly that for its diff rows, so the two
-# move together: turning this off means giving those rows a real colour again.
+# window's opacity does canvas-coloured mean actually unseen.
 background-opacity-cells = true
 
 # Blend alpha in linear space with the correction step. macOS defaults to
@@ -213,21 +132,6 @@ alpha-blending = linear-corrected
 # Off; uncomment the one line to turn it on. `custom-shader-animation` stays
 # set: it is inert without a shader and the CRT wants it false.
 # custom-shader = shaders/crt.glsl
-#
-# `blueprint`: the terminal as a night blueprint sheet, made for
-# the `blueprint` theme — a faint 24px minor / 120px major grey grid, a soft
-# ink bleed around the glyphs and the grain of cyanotype paper. Static like
-# the CRT. The line work is drawn only where the canvas
-# shows (the glass, or cells a TUI paints in the canvas colour) and breaks
-# around lettering, so it never crosses text, the selection or a coloured
-# panel. The canvas is read from Ghostty's `iBackgroundColor`, so the shader
-# follows whatever `background` the theme sets; its white halo is tuned for
-# blueprint's near-black and would smudge a light canvas. Sizes are device
-# pixels tuned at 2×: the grid stops 20px in, inside the padding below on a
-# Retina screen (on a 1× screen it reaches into the first row).
-# The line below is not hand-toggled: named after a theme, it belongs to it, and
-# `theme <id>` turns it on for `blueprint` and comments it out for anything else.
-# custom-shader = shaders/blueprint.glsl
 custom-shader-animation = false
 
 # breathe sideways — generous padding so that Claude Code's dense

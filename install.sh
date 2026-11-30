@@ -16,7 +16,7 @@ source "$DOTFILES/scripts/lib.sh"
 link_portable
 
 # A stale orphaned `config` (no extension) wins over our symlink and loads its
-# own inline content, ignoring the dotfiles theme. Defensive backup before
+# own inline content, ignoring the dotfiles config. Defensive backup before
 # linking config.ghostty.
 GHOSTTY_DIR="$HOME/Library/Application Support/com.mitchellh.ghostty"
 if [[ -f "$GHOSTTY_DIR/config" && ! -L "$GHOSTTY_DIR/config" ]]; then
@@ -24,22 +24,14 @@ if [[ -f "$GHOSTTY_DIR/config" && ! -L "$GHOSTTY_DIR/config" ]]; then
   echo "→ stale ghostty config moved to config.backup.$TS"
 fi
 link "$DOTFILES/ghostty/config.ghostty" "$GHOSTTY_DIR/config.ghostty"
-# Shaders sit BESIDE the config, not in the XDG dir the themes use: a relative
-# `custom-shader = shaders/<name>.glsl` resolves against the config file's own
-# directory, and Application Support is where that file lives.
+# Shaders sit BESIDE the config: a relative `custom-shader =
+# shaders/<name>.glsl` resolves against the config file's own directory, and
+# Application Support is where that file lives.
 link "$DOTFILES/ghostty/shaders"        "$GHOSTTY_DIR/shaders"
-# Custom themes (wallpaper sampling, own palettes). CAREFUL: Ghostty looks for
-# themes in ~/.config/ghostty/themes/ (XDG path), NOT in the same Application
-# Support dir where the config lives — they are different dirs. If you put them
-# in Application Support, Ghostty ignores them and errors with "theme not found".
-# Symlink the whole dir so new themes are exposed automatically.
-# This also exposes the "stack theme" family: new themes in ghostty/themes and
-# nvim/lua/themes ride along for free with the parent dir symlinks — no need
-# to link them one by one.
-if [[ -d "$DOTFILES/ghostty/themes" ]]; then
-  mkdir -p "$HOME/.config/ghostty"
-  link "$DOTFILES/ghostty/themes"       "$HOME/.config/ghostty/themes"
-fi
+# Themes are rex's, not the repo's. An older version linked ghostty/themes to
+# ~/.config/ghostty/themes, which now dangles exactly where Ghostty (and rex)
+# look for themes. TEMPORARY: delete once every machine has run this version.
+unlink_ours "$HOME/.config/ghostty/themes"
 # Per-machine keys (the font and its size), included by config.ghostty's
 # `config-file`. Copied, never linked, so editing it never shows up as a diff
 # here: seeded whole when missing, and a file from before the font moved there
@@ -55,12 +47,9 @@ elif ! grep -qE '^[[:space:]]*font-family[[:space:]]*=' "$GHOSTTY_LOCAL"; then
   echo "→ ghostty config.local had no font-family: appended the Recursive block"
 fi
 
-# ─── stack theme ──────────────────────────────────────────────
-# Nothing to do here. The theme selection is a direct value in each versioned
-# config (Ghostty `theme =`, nvim `vim.g.theme`) and arrives with the
-# clone/pull; the dir symlinks above expose the palettes with no extra work.
-# Changing the theme on ALL machines = `theme <id>` (scripts/theme rewrites
-# those 2 lines) + commit + pull.
+# ─── theme ────────────────────────────────────────────────────
+# Nothing here: colours for Ghostty, nvim and the rest are rex's job, outside
+# this repo. No versioned config selects a theme.
 
 # Caps Lock → Option: System Settings → Keyboard → Keyboard Shortcuts →
 # Modifier Keys → Caps Lock = Option ⌥. It is per-device and per-machine, not

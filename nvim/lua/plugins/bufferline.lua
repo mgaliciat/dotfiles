@@ -28,8 +28,8 @@
 -- BACKGROUND and whose bg is its neighbour's, so the diagonal is the
 -- boundary between two filled blocks. This stack has no filled blocks:
 -- every group below sets `bg = NONE`, so the wedges come out as unfilled
--- shapes. It does not depend on Ghostty's glass or a `transparent = true`
--- theme: the `bg = NONE` table alone is the reason.
+-- shapes. It does not depend on Ghostty's glass or a transparent
+-- colorscheme: the `bg = NONE` table alone is the reason.
 --
 -- Giving the tabs a solid background to slice would put an opaque strip
 -- over the glass, the same seam lualine.lua fixes for the statusline.
@@ -38,11 +38,11 @@
 -- craftzdog's own screenshots show — his `separator_style` line is
 -- commented out in the config the rest of this file came from.
 --
--- Colours are derived from the active theme, same technique and same
--- reason as incline.lua: `vim.g.theme` selects from a whole matrix, so
--- the palette is pulled out of groups every theme defines. `Special` is
--- the accent (osaka's orange #c94c16, which is the colour craftzdog's
--- tabs carry), `Comment` the inactive text, `WinSeparator` the dividers.
+-- Colours are derived from the active colorscheme, same technique and
+-- same reason as incline.lua: the colorscheme is not the repo's to pick,
+-- so the palette is pulled out of groups every colorscheme defines.
+-- `Special` is the accent, `Comment` the inactive text, `WinSeparator`
+-- the dividers.
 -- Every `bg` stays NONE on purpose — see above.
 
 return {

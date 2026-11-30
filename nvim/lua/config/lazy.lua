@@ -24,7 +24,7 @@ vim.opt.rtp:prepend(lazypath)
 -- No need to list them one by one — adding/removing a plugin = adding/removing a file.
 require("lazy").setup({
   spec = { { import = "plugins" } },
-  install = { colorscheme = { "tokyonight-night", "habamax" } },
+  install = { colorscheme = { "habamax" } },
   checker = { enabled = true, notify = false },  -- checks for updates in the background, without notifying
   change_detection = { notify = false },
   -- No plugin here declares a luarocks dependency. With this on, lazy

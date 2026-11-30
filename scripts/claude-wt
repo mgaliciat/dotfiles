@@ -16,9 +16,9 @@
 # highlighted one (upstream, changed files, commit graph). That preview is
 # this same script, called back by fzf as `claude-wt --preview <path>`.
 #
-# ALL COLOUR IS ANSI 0-15, never hex or 256: the 16 slots are what the stack
-# theme tunes (ghostty/themes/<id>, Windows Terminal), so the picker follows
-# `theme <id>` like FZF_DEFAULT_OPTS (zsh/.zshenv) and the statusline do. The
+# ALL COLOUR IS ANSI 0-15, never hex or 256: the 16 slots are what the terminal
+# theme tunes, so the picker follows it like FZF_DEFAULT_OPTS (zsh/.zshenv)
+# and the statusline do. The
 # accent is bright blue (94), the statusline's. NO_COLOR turns it all off.
 # Glyphs are plain Unicode (● ✓ ↑ ↓ ±), not Nerd Font codepoints, so a WSL or
 # Linux terminal without a patched font draws the same thing.

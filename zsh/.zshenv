@@ -26,7 +26,7 @@ skip_global_compinit=1
 
 # ─── CLI tool env vars ────────────────────────────────────────
 # bat — uses the terminal's 16 ANSI colors instead of its own theme, so it
-# follows whatever stack theme is active.
+# follows whatever terminal theme is active.
 export BAT_THEME="ansi"
 
 # fzf — same idea. Its default scheme on a 256-color terminal is `dark`:

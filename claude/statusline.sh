@@ -48,17 +48,14 @@ shopt -s extglob   # needed by vis() to match an ANSI escape; see below
 # literal form costs 7 invisible-but-counted characters per reset in vis()
 # below, which silently eats columns of the right-alignment. One representation only.
 #
-# Colours are plain ANSI (not hex) on purpose: the active stack theme remaps
-# them, so the statusline follows whatever Ghostty/nvim are wearing. FAINT
+# Colours are plain ANSI (not hex) on purpose: the terminal theme remaps
+# them, so the statusline follows whatever the terminal is wearing. FAINT
 # right after a reset dims the theme's own foreground — the only "grey" that is
-# readable on every palette in the family, since ANSI 8 is not (solarized-osaka
-# mirrors its brights, so 8 is near-invisible there).
+# readable on every palette, since ANSI 8 is not (a theme that mirrors its
+# brights makes 8 near-invisible).
 #
-# ACCENT is ANSI 12, bright blue by name, and NOT a blue under dia-de-muertos:
-# that theme sets the slot to the bright cempasúchil (#ffbb76) so Claude Code's
-# inline code picks it up, and the meters ride the same lever. Under the
-# other themes it is whatever their 12 is — blue in solarized-osaka, the body
-# grey in solarized-patched.
+# ACCENT is ANSI 12, bright blue by name, but whatever the theme puts in that
+# slot.
 ACCENT=$'\033[94m'; RED=$'\033[31m'; RESET=$'\033[0m'
 FAINT=$'\033[2m'
 # Spelled as its UTF-8 bytes, never pasted: U+F09D1 is a Private Use codepoint,
@@ -110,8 +107,8 @@ CTX_COLOR=$(hue "$PCT")
 # settle — a full block `█`, then three quarters `▆`, then the slab `▄` like the
 # rest — in the ladder colour throughout. Height, not a colour flash: the only
 # theme-safe "brighter" colour is the foreground, which some palettes keep
-# muted on purpose (solarized-patched's #708284 reads as an EMPTY cell next to
-# the fill) and light palettes make dark. It only ever plays on growth: an idle
+# muted on purpose (a muted grey reads as an EMPTY cell next to the fill) and
+# light palettes make dark. It only ever plays on growth: an idle
 # session is a still bar, never a shimmer.
 # The frames come from `statusLine.refreshInterval = 1`; each run of this
 # script is one frame, drawn from the age of the last change.

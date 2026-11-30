@@ -4,7 +4,7 @@ Portable subset: zsh, nvim, lazygit, git, Claude Code. No Ghostty. Entry
 point `./install-linux.sh`. Read [`README.md`](README.md) in this folder first
 for the per-machine files and the two silent guards.
 
-On **WSL2** this is half the job: fonts and the terminal theme live on the
+On **WSL2** this is half the job: fonts and the terminal font settings live on the
 Windows side, so also run [`windows.md`](windows.md) there.
 
 ## Prerequisites

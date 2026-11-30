@@ -40,8 +40,8 @@ return {
       view_mode = "tree",
       auto_refresh = true,
     },
-    -- Colours are NOT set here: line tints come from the theme's
-    -- DiffAdd/DiffDelete (lua/themes/<id>.lua), and the character-level
+    -- Colours are NOT set here: line tints come from the colorscheme's
+    -- DiffAdd/DiffDelete, and the character-level
     -- pair is derived from them (1.4× brighter on a dark canvas).
   },
 }
