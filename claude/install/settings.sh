@@ -17,7 +17,7 @@ PERMISSIONS="$DOTFILES/claude/install/permissions.json"
 # statusline-command.sh: the status line `/statusline` edits from the chat.
 # Its agent edits the script statusLine points at, and through this symlink
 # the edit lands in the repo instead of in an unversioned file.
-# statusline.sh: the hand-tuned one (animated context bar), kept linked as
+# statusline.sh: the hand-tuned one (capsule meters, animated context gauge), kept linked as
 # the alternative.
 # User-level CLAUDE.md: prose, preferences that apply to ALL projects.
 link "$DOTFILES/claude/statusline.sh" "$HOME/.claude/statusline.sh"
@@ -246,10 +246,11 @@ _settings_set_if_absent '.statusLine' \
 # just created.
 #
 # Without it the status line re-runs on EVENTS only: the `↻` countdown to the
-# 5h rate-limit reset freezes while the session is idle, and the context bar's
-# rise-and-settle animation has no frames to play in. 1s (the minimum) because
-# each run of statusline.sh IS one frame of that animation; a run is one jq and
-# one git, and an idle run redraws the same string.
+# 5h rate-limit reset freezes while the session is idle, and the context
+# gauge's growth flash has no frames to play in. 1s (the minimum) because
+# each run of statusline.sh IS one frame of that animation; a run is one jq
+# (plus a git status every few seconds, cached), and an idle run redraws the
+# same string.
 _settings_set_if_absent '.statusLine.refreshInterval' \
   '.statusLine.refreshInterval = 1' \
   'statusLine.refreshInterval'

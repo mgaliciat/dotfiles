@@ -1,22 +1,24 @@
 # Claude Code status line for NATIVE Windows — faithful port of
-# claude/statusline.sh: same two zones, same segments, same colour ladder.
-#   left  — WHERE you are:    model + effort, cwd, git branch
-#   right — WHAT you've spent: the context bar, 5h quota
-# The .sh is the CANONICAL file: every design decision (the bar's glyphs, why
-# the quota is unlabelled, why EDGE_RESERVE exists)
+# claude/statusline.sh: same two zones, same segments, same capsules.
+#   left  — WHERE you are:    model + effort, folder, git branch
+#   right — WHAT you've spent: the context capsule, the 5h quota capsule
+# The .sh is the CANONICAL file: every design decision (the gauges' glyphs, the
+# pace marker, why the capsule fill is ANSI 0, why EDGE_RESERVE exists)
 # is documented there and deliberately NOT duplicated here. Comments below are
 # only what is Windows-specific. If you change one file, change both.
 #
-# The one deliberate difference: the bar does NOT animate here. The animation
-# needs a run per second, and a PowerShell start per second costs far more
-# than the .sh's bash + jq, so install-windows.ps1 keeps refreshInterval at 60.
+# Two deliberate differences, both from the same cause: install-windows.ps1
+# keeps refreshInterval at 60, because a PowerShell start per second costs far
+# more than the .sh's bash + jq.
+#   1. The context gauge does NOT animate: there are no frames to play it in.
+#   2. git status is NOT cached: one run a minute needs no cache.
 #
 # No bash and no jq on native Windows (the only `bash` on PATH is WSL's, and
 # Git Bash bundles no jq), hence PowerShell + ConvertFrom-Json.
 # JSON session data arrives on stdin (see: https://code.claude.com/docs/en/statusline).
 #
 # Every non-ASCII glyph is built with [char] on purpose: this file has no BOM,
-# so Windows PowerShell 5.1 reads it as the ANSI codepage — a literal ⎇/↻ in
+# so Windows PowerShell 5.1 reads it as the ANSI codepage — a literal glyph in
 # source would be corrupted on read. Codepoints survive that; literals don't.
 
 # UTF-8 out is load-bearing too: PS 5.1 defaults stdout to the OEM codepage,
@@ -26,109 +28,160 @@
 $session = [Console]::In.ReadToEnd() | ConvertFrom-Json
 
 # `// 0` equivalents throughout: a missing/null property is $null, and casting
-# $null to a number yields 0. [math]::Floor mirrors the .sh's `cut -d. -f1`
-# truncation — a plain [int] cast would round 42.7 up to 43.
-$Model  = $session.model.id
+# $null to a number yields 0. [math]::Floor mirrors the .sh's jq `floor` —
+# a plain [int] cast would round 42.7 up to 43.
+$Model = $session.model.display_name
+if (-not $Model) { $Model = $session.model.id }
+$Model  = "$Model" -replace '\s*\([^)]*\)$', ''
 $Dir    = $session.workspace.current_dir
 $Pct    = [int][math]::Floor([double]$session.context_window.used_percentage)
 $Used   = [long]$session.context_window.total_input_tokens
-$Size   = [long]$session.context_window.context_window_size
 $Effort = $session.effort.level
+$Now    = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
 
-$ESC   = [char]27
-$Accent = "$ESC[94m"; $Red = "$ESC[31m"; $Reset = "$ESC[0m"
-$Faint = "$ESC[2m"
-# nf-md-brain sits above the BMP, past what one [char] holds, so it arrives as a
-# surrogate pair that Get-VisibleWidth counts as 2. The right block lands one
+$ESC     = [char]27
+$Accent  = "$ESC[94m"; $Red = "$ESC[31m"; $Reset = "$ESC[0m"
+$Faint   = "$ESC[2m"
+$Magenta = "$ESC[35m"; $Yellow = "$ESC[33m"; $Green = "$ESC[32m"
+$Plain   = "$ESC[22;39m"
+$CapBg   = "$ESC[40m"; $CapEdge = "$ESC[30m"
+$HotFill = "$ESC[31;7m"
+$HotAt   = 90
+
+$CapL      = [char]0xE0B6
+$CapR      = [char]0xE0B4
+# nf-md-folder sits above the BMP, past what one [char] holds, so it arrives as
+# a surrogate pair that Get-VisibleWidth counts as 2. The right block lands one
 # column further left than the .sh's — the undershooting side, which is safe.
-$Brain = [char]::ConvertFromUtf32(0xF09D1)  # nf-md-brain
-$Arrow = [char]0x2387  # ⎇
-$Cycle = [char]0x21BB  # ↻ (reset countdown)
-$Slab  = [char]0x2584  # ▄ filled cell of the context bar
-$Rail  = [char]0x2581  # ▁ empty cell
+$Folder    = [char]::ConvertFromUtf32(0xF024B)
+$Spark     = [char]0x2731  # ✱
+$Branch    = [char]0x2387  # ⎇
+$Check     = [char]0x2713  # ✓
+$Dot       = [char]0x2022  # •
+$Middot    = [char]0x00B7  # ·
+$Cycle     = [char]0x21BB  # ↻
+$CtxIcon   = [char]0x25D4  # ◔
+$QuotaIcon = [char]0x25F1  # ◱
+$LineFull  = [char]0x2501  # ━
+$LineHead  = [char]0x2578  # ╸
+$LineEmpty = [char]0x2504  # ┄
+$PaceFull  = [char]0x25B0  # ▰
+$PaceEmpty = [char]0x25B1  # ▱
+$PaceOver  = [char]0x25C6  # ◆
+$PaceUnder = [char]0x25C7  # ◇
 
-# One ladder for every gauge on the line (ctx, quota), same as hue() in the .sh.
-function Get-Hue([int]$v) {
-    if ($v -ge 90) { $Red } else { $Accent }
+function Get-Capsule([bool]$hot, [string]$body) {
+    if ($hot) { "$Red$CapL$HotFill $body $Reset$Red$CapR$Reset" }
+    else      { "$CapEdge$CapL$CapBg$Plain $body $Reset$CapEdge$CapR$Reset" }
 }
 
-$CtxColor = Get-Hue $Pct
+function Get-CtxCapsule([bool]$compact) {
+    $hot = $Pct -ge $HotAt
+    $full = [int][math]::Floor($Pct / 10); $head = 1
+    if ($full -ge 10) { $full = 10; $head = 0 }
+    if ($Used -eq 0)  { $full = 0;  $head = 0 }
+    $tokens = if ($Used -ge 1000000) { "$([math]::Floor($Used / 1000000)).$([math]::Floor(($Used % 1000000) / 100000))M" }
+              elseif ($Used -ge 1000) { "$([math]::Floor(($Used + 500) / 1000))k" }
+              else { "$Used" }
+    $cFill = $Accent; $cEmpty = $Faint; $cText = $Plain; $cDim = $Faint
+    if ($hot) { $cFill = ""; $cEmpty = ""; $cText = ""; $cDim = "" }
+    if ($compact) { return Get-Capsule $hot "$cText$CtxIcon $Pct% $cDim$tokens" }
+    $gauge = "$cFill$([string]$LineFull * $full)"
+    if ($head) { $gauge += "$LineHead" }
+    $gauge += "$cText$cEmpty$([string]$LineEmpty * (10 - $full - $head))"
+    Get-Capsule $hot "$cText$CtxIcon $gauge$cText $Pct% $cDim$tokens"
+}
 
-# ─── session quota (5h rolling window) ────────────────────────
-$Limit = ""
-$FiveH = $session.rate_limits.five_hour.used_percentage
-if ($null -ne $FiveH) {
-    $FiveH = [int][math]::Floor([double]$FiveH)
-    $Limit = "$(Get-Hue $FiveH)$FiveH%"
-    $ResetsAt = $session.rate_limits.five_hour.resets_at
-    if ($null -ne $ResetsAt) {
-        $Mins = [int][math]::Floor(([long]$ResetsAt - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) / 60)
-        if ($Mins -gt 0) {
-            $Remain = if ($Mins -ge 60) { "$([math]::Floor($Mins / 60))h$($Mins % 60)m" } else { "${Mins}m" }
-            $Limit = "$Limit $Cycle$Remain"
+$WindowSecs = 18000
+function Get-QuotaCapsule([bool]$compact) {
+    $fiveH = $session.rate_limits.five_hour.used_percentage
+    if ($null -eq $fiveH) { return "" }
+    $fiveH = [int][math]::Floor([double]$fiveH)
+    $hot = $fiveH -ge $HotAt
+    $elapsed = $null; $remain = ""; $mark = -1
+    $resetsAt = $session.rate_limits.five_hour.resets_at
+    if ($null -ne $resetsAt) {
+        $left = [long]$resetsAt - $Now
+        if ($left -gt 0) {
+            if ($left -gt $WindowSecs) { $left = $WindowSecs }
+            $elapsed = [int][math]::Floor(($WindowSecs - $left) * 100 / $WindowSecs)
+            $mins = [int][math]::Floor($left / 60)
+            $remain = if ($mins -ge 60) { "$([math]::Floor($mins / 60))h$($mins % 60)m" } else { "${mins}m" }
+            $mark = [math]::Min(9, [int][math]::Floor($elapsed / 10))
         }
     }
-    $Limit = "$Limit$Reset"
-}
+    $cFill = $Accent; $cEmpty = $Faint; $cText = $Plain; $cDim = $Faint
+    if ($hot) { $cFill = ""; $cEmpty = ""; $cText = ""; $cDim = "" }
 
-# Query git against the workspace dir (not the process cwd) so the branch is
-# correct regardless of where Claude Code spawns this from.
-$Branch = ""
-if ($Dir -and (git -C $Dir rev-parse --git-dir 2>$null)) {
-    $b = git -C $Dir branch --show-current 2>$null
-    if ($b) { $Branch = " | $Arrow $b" }
-}
-
-# $HOME collapsed to `~`, as in the .sh. StartsWith, not -replace: the path is
-# a literal with backslashes, which a regex would read as escapes. StartsWith
-# alone would also match C:\Users\bobby for HOME=C:\Users\bob and print
-# `~by`, so the next character has to be a separator or the end of the path.
-$DirFmt = if ($Dir -and $Dir.StartsWith($HOME, [StringComparison]::OrdinalIgnoreCase) -and
-    ($Dir.Length -eq $HOME.Length -or ('\', '/') -contains [string]$Dir[$HOME.Length])) {
-    "~" + $Dir.Substring($HOME.Length)
-} else { $Dir }
-
-# Filled cells: rounded, and never zero once the window holds anything.
-function Get-Bar([int]$width) {
-    $filled = 0
-    if ($Size -gt 0) {
-        $filled = [int][math]::Floor(($Used * $width * 2 + $Size) / ($Size * 2))
-        if ($Used -gt 0 -and $filled -eq 0) { $filled = 1 }
-        if ($filled -gt $width) { $filled = $width }
+    $usedCells = [math]::Min(10, [int][math]::Floor(($fiveH * 10 + 50) / 100))
+    $gauge = ""
+    for ($i = 0; $i -lt 10; $i++) {
+        if ($i -eq $mark) {
+            if ($fiveH -gt $elapsed) { $gauge += "$cText$PaceOver" } else { $gauge += "$cText$PaceUnder" }
+        } elseif ($i -lt $usedCells) {
+            $gauge += "$cFill$PaceFull"
+        } else {
+            $gauge += "$cText$cEmpty$PaceEmpty"
+        }
     }
-    $out = ""
-    if ($filled -gt 0)      { $out += "$CtxColor$([string]$Slab * $filled)$Reset" }
-    if ($width -gt $filled) { $out += "$Faint$([string]$Rail * ($width - $filled))$Reset" }
-    $out
+    $text = if ($null -ne $elapsed) { "$fiveH%/$elapsed%" } else { "$fiveH%" }
+    $tail = if ($remain) { " $cDim$Cycle$remain" } else { "" }
+    if ($compact) { Get-Capsule $hot "$cText$QuotaIcon $text$tail" }
+    else          { Get-Capsule $hot "$cText$QuotaIcon $gauge$cText $text$tail" }
 }
 
-$ModelSeg = "$CtxColor$Brain$Reset $Model"
-if ($Effort) { $ModelSeg = "$ModelSeg $Effort" }
+# --no-optional-locks and -C $Dir for the same reasons as the .sh.
+$BranchName = ""; $Dirty = $false
+if ($Dir) {
+    foreach ($line in @(git --no-optional-locks -C $Dir status --porcelain=v2 --branch --ignore-submodules=dirty 2>$null)) {
+        if ($line.StartsWith('# branch.head ')) { $BranchName = $line.Substring(14) }
+        elseif (-not $line.StartsWith('#')) { $Dirty = $true; break }
+    }
+    if ($BranchName -eq '(detached)') { $BranchName = "" }
+}
 
-# ─── layout: meters flushed right ─────────────────────────────
+# Split-Path -Leaf, not a regex on the separator: Windows paths can mix `\`
+# and `/`. $HOME itself shows as `~`, as in the .sh.
+$Leaf = if (-not $Dir) { "" }
+        elseif ($Dir.TrimEnd('\', '/') -ieq $HOME.TrimEnd('\', '/')) { "~" }
+        else { Split-Path -Leaf $Dir }
+if (-not $Leaf) { $Leaf = $Dir }
+
+$Sep  = "$Faint $Middot $Reset"
+$Left = "$Magenta$Spark $Model$Reset"
+if ($Effort) { $Left += "$Faint $Effort$Reset" }
+$Left += "$Sep$Yellow$Folder $Leaf$Reset"
+if ($BranchName) {
+    $mark = if ($Dirty) { $Dot } else { $Check }
+    $Left += "$Sep$Green$Branch $BranchName $mark$Reset"
+}
+
+function Get-Right([bool]$compact) {
+    $r = Get-CtxCapsule $compact
+    $q = Get-QuotaCapsule $compact
+    if ($q) { $r += " $q" }
+    $r
+}
+
 # See the .sh for why EDGE_RESERVE is empirical and biased toward undershooting.
 $EdgeReserve = 8
-$Left  = "$ModelSeg | $DirFmt$Branch"
-$Tail  = if ($Limit) { " | $Limit" } else { "" }
-
-# Visible width: strip the zero-width colour escapes before counting.
 function Get-VisibleWidth([string]$s) { ($s -replace "$ESC\[[0-9;]*m", "").Length }
-
-# Bar between 8 and 20 cells, from whatever the rest of the line leaves.
-$BarMax = 20; $BarMin = 8
 
 # COLUMNS is exported by Claude Code (>= 2.1.153). [Console]::WindowWidth is NOT
 # a fallback here: our stdout is a pipe, and with no console attached it throws.
-# No width -> the inline ` | ` join, exactly like the .sh.
+# No width -> the two zones joined by a space, exactly like the .sh.
+$Right = Get-Right $false
 $Columns = 0
 if ($env:COLUMNS) { $Columns = [int]$env:COLUMNS }
 if ($Columns -gt 0) {
-    $Room = [math]::Min($BarMax, $Columns - $EdgeReserve - (Get-VisibleWidth $Left) - (Get-VisibleWidth $Tail) - 3)
-    $Right = if ($Room -ge $BarMin) { "$(Get-Bar $Room)$Tail" } else { $Limit }
     $Gap = $Columns - $EdgeReserve - (Get-VisibleWidth $Left) - (Get-VisibleWidth $Right)
-    $Out = if (-not $Right) { $Left } elseif ($Gap -ge 3) { $Left + (" " * $Gap) + $Right } else { "$Left | $Right" }
+    if ($Gap -lt 3) {
+        $Right = Get-Right $true
+        $Gap = $Columns - $EdgeReserve - (Get-VisibleWidth $Left) - (Get-VisibleWidth $Right)
+    }
+    $Out = if ($Gap -ge 3) { $Left + (" " * $Gap) + $Right } else { "$Left $Right" }
 } else {
-    $Out = "$Left | $(Get-Bar 12)$Tail"
+    $Out = "$Left $Right"
 }
 
 Write-Output $Out
