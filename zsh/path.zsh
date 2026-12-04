@@ -40,3 +40,10 @@ path=(
   $HOME/.cargo/bin(N-/)
   $path
 )
+
+# Rex sets REX_BIN_DIR in its terminals; ahead of everything so the `rex` CLI
+# matches the running server. An `if` rather than (N-/): the dir has spaces
+# ("Application Support"), and on machines without Rex it is unset.
+if [[ -n $REX_BIN_DIR && -d $REX_BIN_DIR ]]; then
+  path=("$REX_BIN_DIR" $path)
+fi
