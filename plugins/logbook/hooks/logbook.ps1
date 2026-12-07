@@ -25,9 +25,9 @@ try {
 
     $In = $Raw | ConvertFrom-Json
 
-    # Both tool names on purpose: this machine sets CLAUDE_CODE_USE_POWERSHELL_TOOL,
-    # so commits normally route through PowerShell, but a session without it (or
-    # one driving Git Bash) uses Bash. Matching one would go quietly dead.
+    # Both tool names on purpose: Claude Code's PowerShell tool is on by default
+    # here, so commits normally route through PowerShell, but a session without it
+    # (or one driving Git Bash) uses Bash. Matching one would go quietly dead.
     if ($In.tool_name -ne 'Bash' -and $In.tool_name -ne 'PowerShell') { exit 0 }
 
     $Cmd = [string]$In.tool_input.command

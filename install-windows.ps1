@@ -487,84 +487,33 @@ foreach ($Pair in @(
     }
 }
 
-# ─── env.CLAUDE_CODE_USE_POWERSHELL_TOOL: native PowerShell tool ───
-# Windows-only, so there is no counterpart in settings.sh. Turns on Claude Code's
-# PowerShell tool, which runs commands in pwsh directly instead of routing them
-# through Git Bash -- the only way to reach Registry paths (HKLM:\...), services
-# and the WMI/CIM cmdlets, none of which Bash can touch.
-#
-# Written into settings.json's `env` rather than as a user environment variable,
-# even though `[Environment]::SetEnvironmentVariable(...,'User')` also works. Two
-# reasons: the scope is right (Claude Code only, not every process on the box),
-# and it needs no new terminal to take effect. settings.json also WINS over the
-# shell value -- the docs are explicit that `env` replaces the inherited one at
-# startup -- so a stale user variable on a machine can't quietly contradict this.
-#
-# The value is the STRING "1", not the integer: `env` is documented as string
-# pairs. "0" turns the tool off, which is the reason to set it explicitly at all
-# on claude.ai/Console accounts, where the docs say it's already on by default.
-#
-# FOOTGUN: with the tool enabled PowerShell becomes the PRIMARY shell, ahead of
-# Git Bash. A hook matched on `Bash` alone never fires for what Claude runs
-# through PowerShell -- hence the `Bash|PowerShell` matcher on the logbook hook.
-if (-not ($Settings.PSObject.Properties.Name -contains "env")) {
-    $Settings | Add-Member -NotePropertyName "env" -NotePropertyValue ([PSCustomObject]@{})
-}
-if ($Settings.env -isnot [PSCustomObject]) {
-    Write-Host "i   env is not an object in settings.json -- leaving it alone"
-} elseif ($Settings.env.PSObject.Properties.Name -contains "CLAUDE_CODE_USE_POWERSHELL_TOOL") {
-    Write-Host "OK  env.CLAUDE_CODE_USE_POWERSHELL_TOOL already set -- leaving it alone"
-} else {
-    $Settings.env | Add-Member -NotePropertyName "CLAUDE_CODE_USE_POWERSHELL_TOOL" -NotePropertyValue "1"
-    Write-Host "OK  env.CLAUDE_CODE_USE_POWERSHELL_TOOL added to settings.json (1)"
-}
-
-# ─── env.CLAUDE_CODE_THRIFTY_SONIC: file edits go through Edit/Write ───
-# Twin of the block in settings.sh -- the why and the verification live there.
-# The string "0", not the integer, for the same reason as the tool flag above.
-if ($Settings.env -isnot [PSCustomObject]) {
-    Write-Host "i   env is not an object in settings.json -- leaving it alone"
-} elseif ($Settings.env.PSObject.Properties.Name -contains "CLAUDE_CODE_THRIFTY_SONIC") {
-    Write-Host "OK  env.CLAUDE_CODE_THRIFTY_SONIC already set -- leaving it alone"
-} else {
-    $Settings.env | Add-Member -NotePropertyName "CLAUDE_CODE_THRIFTY_SONIC" -NotePropertyValue "0"
-    Write-Host "OK  env.CLAUDE_CODE_THRIFTY_SONIC added to settings.json (0)"
-}
-
-# ─── env.CLAUDE_CODE_EXPERIMENTAL_* (mirror of settings.sh) ─────
-# Agent teams and observer agents, both off unless the var is set. The CLI's
-# boolean env parser accepts exactly `1` / `true` / `yes` / `on` and reads
-# anything else as false, so "0" is a real off switch and a plausible value like
-# "enabled" silently disables the feature. Both are also gated server-side, so
-# the var is necessary and not sufficient -- on an account without the gate this
-# is an ignored key, which is why there is no version guard. Observer agents are
-# undocumented (binary only). Full rationale in claude/install/settings.sh.
-#
-# Shares the `env` object created by the PowerShell-tool block above -- hence
-# the -is guard here, which is that block's `-isnot` branch seen from the other
-# side: if `env` is not an object we touch nothing.
-if ($Settings.env -is [PSCustomObject]) {
-    foreach ($EnvVar in @(
-        @{ Name = "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS";     Value = "1" },
-        @{ Name = "CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS"; Value = "1" },
-        # The ceiling on the two above: the harness default is 20 concurrent
-        # agents, and with teams on every named subagent is a teammate and every
-        # observed agent carries an observer. 6 is enforced by the harness (the
-        # Agent call is refused past it) and global rather than team-scoped:
-        # room for real parallel work, far below the stampede. Its sibling
-        # MAX_SUBAGENTS_PER_SESSION has no reader in the binary -- don't add it.
-        @{ Name = "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS";     Value = "6" },
-        # Nesting depth, pinned AT its documented default of 3: unset hands the
-        # number to a server-side value (tengu_hazel_trellis), set keeps it
-        # versioned. Rationale in settings.sh.
-        @{ Name = "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH";     Value = "3" }
-    )) {
-        if ($Settings.env.PSObject.Properties.Name -contains $EnvVar.Name) {
-            Write-Host "OK  env.$($EnvVar.Name) already set -- leaving it alone"
-        } else {
-            $Settings.env | Add-Member -NotePropertyName $EnvVar.Name -NotePropertyValue $EnvVar.Value
-            Write-Host "OK  env.$($EnvVar.Name) added to settings.json ($($EnvVar.Value))"
+# ─── convergent cleanup: the env vars earlier versions wrote ───
+# Mirror of the block in settings.sh, plus CLAUDE_CODE_USE_POWERSHELL_TOOL, which
+# only this script wrote. Nothing is written into `env` any more: observer agents
+# block watching pull requests from Claude Code, and the rest were experiments or
+# pins of defaults (the PowerShell tool is already on by default for
+# claude.ai/Console accounts). Each key goes only when it still holds the exact
+# value we wrote -- anything else was set by hand and stays -- and `env` itself
+# only if that leaves it empty.
+# TEMPORARY: delete once every machine has run this version.
+if (($Settings.PSObject.Properties.Name -contains "env") -and ($Settings.env -is [PSCustomObject])) {
+    $StaleEnv = @{
+        CLAUDE_CODE_USE_POWERSHELL_TOOL          = "1"
+        CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS = "1"
+        CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS     = "1"
+        CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS     = "6"
+        CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH     = "3"
+        CLAUDE_CODE_THRIFTY_SONIC                = "0"
+    }
+    foreach ($Name in $StaleEnv.Keys) {
+        if (($Settings.env.PSObject.Properties.Name -contains $Name) -and
+            ($Settings.env.$Name -ceq $StaleEnv[$Name])) {
+            $Settings.env.PSObject.Properties.Remove($Name)
+            Write-Host "OK  env.$Name removed from settings.json"
         }
+    }
+    if (@($Settings.env.PSObject.Properties).Count -eq 0) {
+        $Settings.PSObject.Properties.Remove("env")
     }
 }
 
@@ -574,9 +523,10 @@ if ($Settings.env -is [PSCustomObject]) {
 # has no user utterance to hang on -- so the trigger is a hook and the how-to
 # stays in the skill. The script only detects the commit and returns one line.
 #
-# `matcher` covers BOTH tool names: this box sets CLAUDE_CODE_USE_POWERSHELL_TOOL
-# (above), so commits normally route through PowerShell, but a session driving Git
-# Bash uses Bash. Matching one is how this would go quietly dead.
+# `matcher` covers BOTH tool names: Claude Code's PowerShell tool is on by
+# default for claude.ai/Console accounts, so commits normally route through
+# PowerShell, but a session driving Git Bash uses Bash. Matching one is how this
+# would go quietly dead.
 #
 # ABSOLUTE path, like the statusLine block: `~` is not expanded here.
 #

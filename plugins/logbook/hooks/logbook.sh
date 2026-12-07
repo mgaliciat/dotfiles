@@ -27,9 +27,10 @@ INPUT="$(cat)"
 TOOL="$(jq -r '.tool_name // ""' <<<"$INPUT" 2>/dev/null)" || exit 0
 CMD="$(jq -r '.tool_input.command // ""' <<<"$INPUT" 2>/dev/null)" || exit 0
 
-# Both tool names on purpose: settings.json sets CLAUDE_CODE_USE_POWERSHELL_TOOL
-# on Windows, and a session that inherits that env var elsewhere routes commits
-# through PowerShell instead of Bash. Matching only "Bash" would go quietly dead.
+# Both tool names on purpose: Claude Code's PowerShell tool (on by default on
+# Windows, or turned on with CLAUDE_CODE_USE_POWERSHELL_TOOL elsewhere) routes
+# commits through PowerShell instead of Bash. Matching only "Bash" would go
+# quietly dead.
 case "$TOOL" in
   Bash | PowerShell) ;;
   *) exit 0 ;;

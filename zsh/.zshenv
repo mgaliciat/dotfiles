@@ -67,37 +67,11 @@ export GHQ_ROOT="$HOME/Developer"
 export EDITOR="nvim"
 export VISUAL="nvim"
 
-# Claude Code — fullscreen renderer (alternate screen). The name reads like a
-# cosmetic tweak and isn't: "no flicker" is the fullscreen renderer's selling
-# point, and =1 FORCES the alternate screen (code.claude.com/docs/en/fullscreen).
-# Its opposite is CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1, which forces classic
-# ahead of everything else — this one included — so the two never go together.
-export CLAUDE_CODE_NO_FLICKER=1
-
-# Claude Code — CFC is Claude For Chrome: the browser-extension integration,
-# not "context-free composition". Its switch, CLAUDE_CODE_ENABLE_CFC, is
-# deliberately NOT exported here, so the extension is usable. UNDOCUMENTED —
-# verified against the 2.1.278 binary, where CFC_TOOL_PREFIX sits beside
-# CLAUDE_IN_CHROME_MCP_SERVER_NAME and openInChrome; re-check it against the
-# binary and not against the docs.
-#
-# The parser is triBool, NOT bool: `1|true|yes|on` forces on, `0|false|no|off`
-# forces off, and anything else (including unset) is undefined and falls back to
-# the server-side default `claudeInChromeDefaultEnabled`. A plausible value like
-# "disabled" reads as undefined, not off. To force it off on one machine, put
-# `export CLAUDE_CODE_ENABLE_CFC=false` in ~/.zshenv.local.
-
-# Claude Code — the task list (TaskCreate/TaskGet/TaskUpdate/TaskList). Since
-# v2.1.233 it is gated by model: only Claude 3.x, Opus ≤4.7, Sonnet ≤4.6 and
-# Haiku 4.5 get it by default, so on Opus 5.5 and Sonnet 5.5 plans never show a
-# checklist, and nothing in /doctor or the tool list says why
-# (code.claude.com/docs/en/tools-reference#task-tool-availability). This turns
-# it on for every model. Verified on 2.1.284 with `claude -p --verbose`: the
-# init message lists the four tools with it and none without.
-#
-# Read at launch, so a running session keeps what it had. Only what a zsh starts
-# sees it: the desktop app opened from the Dock does not.
-export CLAUDE_CODE_ENABLE_TODO_TOOLS=1
+# Claude Code — no CLAUDE_CODE_* exports here, on purpose. Earlier versions
+# exported CLAUDE_CODE_NO_FLICKER and CLAUDE_CODE_ENABLE_TODO_TOOLS; both are
+# gone so Claude Code runs on its own defaults. A machine that wants one back
+# puts the export in ~/.zshenv.local. A shell opened before this change still
+# carries them until it is restarted.
 
 # ─── local overrides (not versioned) ──────────────────────────
 # ~/.zshenv.local for per-machine secrets/tokens/env vars.
