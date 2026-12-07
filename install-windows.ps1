@@ -531,27 +531,35 @@ if ($Settings.env -isnot [PSCustomObject]) {
     Write-Host "OK  env.CLAUDE_CODE_THRIFTY_SONIC added to settings.json (0)"
 }
 
-# ─── env.CLAUDE_CODE_EXPERIMENTAL_* (mirror of settings.sh) ─────
-# Agent teams and observer agents, both off unless the var is set. The CLI's
-# boolean env parser accepts exactly `1` / `true` / `yes` / `on` and reads
-# anything else as false, so "0" is a real off switch and a plausible value like
-# "enabled" silently disables the feature. Both are also gated server-side, so
-# the var is necessary and not sufficient -- on an account without the gate this
-# is an ignored key, which is why there is no version guard. Observer agents are
-# undocumented (binary only). Full rationale in claude/install/settings.sh.
+# ─── env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS (mirror of settings.sh) ───
+# Agent teams, off unless the var is set. The CLI's boolean env parser accepts
+# exactly `1` / `true` / `yes` / `on` and reads anything else as false, so "0" is
+# a real off switch and a plausible value like "enabled" silently disables the
+# feature. Also gated server-side, so the var is necessary and not sufficient --
+# on an account without the gate this is an ignored key, which is why there is
+# no version guard. Full rationale in claude/install/settings.sh.
 #
 # Shares the `env` object created by the PowerShell-tool block above -- hence
 # the -is guard here, which is that block's `-isnot` branch seen from the other
 # side: if `env` is not an object we touch nothing.
 if ($Settings.env -is [PSCustomObject]) {
+    # Convergent cleanup, mirror of settings.sh: earlier versions wrote
+    # CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS = "1", and observer agents block
+    # watching pull requests from Claude Code. Removed only when it holds the
+    # "1" we wrote; any other value was set by hand and stays.
+    # TEMPORARY: delete once every machine has run this version.
+    if ($Settings.env.PSObject.Properties.Name -contains "CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS" -and
+        $Settings.env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS -ceq "1") {
+        $Settings.env.PSObject.Properties.Remove("CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS")
+        Write-Host "OK  env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS removed (observer agents block PR watching)"
+    }
     foreach ($EnvVar in @(
         @{ Name = "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS";     Value = "1" },
-        @{ Name = "CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS"; Value = "1" },
-        # The ceiling on the two above: the harness default is 20 concurrent
-        # agents, and with teams on every named subagent is a teammate and every
-        # observed agent carries an observer. 6 is enforced by the harness (the
-        # Agent call is refused past it) and global rather than team-scoped:
-        # room for real parallel work, far below the stampede. Its sibling
+        # The ceiling on agent teams: the harness default is 20 concurrent
+        # agents, and with teams on every named subagent is a teammate. 6 is
+        # enforced by the harness (the Agent call is refused past it) and
+        # global rather than team-scoped: room for real parallel work, far
+        # below the stampede. Its sibling
         # MAX_SUBAGENTS_PER_SESSION has no reader in the binary -- don't add it.
         @{ Name = "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS";     Value = "6" },
         # Nesting depth, pinned AT its documented default of 3: unset hands the
