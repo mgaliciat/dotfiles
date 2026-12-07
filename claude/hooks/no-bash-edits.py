@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # ─── PreToolUse hook on Bash: file changes go through Edit/Write ───
 #
-# Fallback for the Bash-first steer that auto and bypassPermissions mode inject
-# (the CLAUDE_CODE_THRIFTY_SONIC block in claude/install/settings.sh turns the
-# steer off; this catches what still slips through if that switch ever goes). A
-# change made through the shell shows no diff, is not checkpointed for /rewind,
-# never loads path-scoped rules or a nested CLAUDE.md, and has no exactly-once
-# match on the text it replaces. Edit/Write have all four.
+# Counter to the Bash-first steer that auto and bypassPermissions mode inject (a
+# server-side experiment, `tengu_thrifty_sonic`). A change made through the shell
+# shows no diff, is not checkpointed for /rewind, never loads path-scoped rules
+# or a nested CLAUDE.md, and has no exactly-once match on the text it replaces.
+# Edit/Write have all four.
 #
 # Denies in-place editors (sed -i, perl/ruby -i, awk -i inplace), `>` `>>` `&>`
 # and `tee` into a real file, and interpreter code that writes files

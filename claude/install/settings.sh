@@ -427,108 +427,32 @@ _settings_set_if_absent '.preferredNotifChannel' \
   '.preferredNotifChannel = "terminal_bell"' \
   'preferredNotifChannel (terminal_bell)'
 
-# ── env.CLAUDE_CODE_THRIFTY_SONIC: file edits go through Edit/Write ──
-# In auto and bypassPermissions mode Claude Code sends the model a "Bash-first"
-# steer: read with cat/sed -n, edit with sed, heredocs or scripts, rather than
-# Read/Edit/Write. It is a server-side experiment (`tengu_thrifty_sonic`, assigned
-# per session: forced / cohort / none), not a model habit, and it costs exactly
-# what those tools exist for: no diff of the change, no /rewind (only
-# Edit/Write/NotebookEdit are checkpointed), no path-scoped rules or nested
-# CLAUDE.md (both load only on Read/Edit/Write), and no exactly-once match on the
-# replaced text. Open upstream with no maintainer answer: anthropics/claude-code
-# #87971, #88041, #90450, #90599.
-#
-# UNDOCUMENTED, like CLAUDE_CODE_ENABLE_CFC (see zsh/.zshenv) — re-check it against the binary,
-# where the variable is read before the experiment is consulted. "0" turns the
-# steer off; unset is NOT off, it hands the decision back to the experiment.
-# Verified on 2.1.284 with Opus 5.5, auto and bypass alike: without it the session
-# transcript records an `auto_mode` attachment with `bashFirst: true` plus the
-# steer text, with it neither.
-#
-# In `env` rather than zsh/.zshenv because settings.json is read by Claude Code
-# however it was launched; a zsh export reaches only what a zsh starts.
-_settings_set_if_absent '.env.CLAUDE_CODE_THRIFTY_SONIC' \
-  '.env.CLAUDE_CODE_THRIFTY_SONIC = "0"' \
-  'env.CLAUDE_CODE_THRIFTY_SONIC (no Bash-first steer)'
-
-# ── env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS: agent teams ──
-# An experimental feature that is OFF unless its env var is set: teammate agents
-# you can message (`--agent-teams` is the CLI twin of the var). It goes through
-# the CLI's boolean env parser, which accepts EXACTLY `1` / `true` / `yes` / `on`
-# (lowercased and trimmed) and reads everything else as false — so "0" and
-# "false" are real off switches, and a plausible value like "enabled" silently
-# disables the feature. The value is a STRING: `env` is documented as string
-# pairs, an integer is the wrong type.
-#
-# ALSO gated server-side (`tengu_amber_flint`), so the var is necessary and not
-# sufficient — on an account without the gate, or on a CLI too old to know the
-# name, this degrades to an ignored key. That's why there is no version guard,
-# same as outputStyle. In 2.1.287 the gate defaults to on. Documented
-# (code.claude.com/docs/en/agent-teams, which shows this exact `env` block, still
-# "experimental and disabled by default" as of 2.1.287).
-#
-# Its old sibling CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS is deliberately NOT
-# set any more: observer agents block watching pull requests from Claude Code.
-# The cleanup right below takes it back off machines that already have it.
-#
-# Written into settings.json's `env` and not exported from `.zshenv`, for the
-# reason that file's own rules give: `.zshenv` is sourced by every zsh, so an
-# export there hands the flag to every process the shell spawns. `env` scopes it
-# to Claude Code and needs no new terminal.
-#
-# Keyed per FIELD, like attribution.* above: `env` may already exist on a machine
-# (Windows sets CLAUDE_CODE_USE_POWERSHELL_TOOL in it), and a guard on `.env`
-# would be satisfied by that and never write this.
-_settings_set_if_absent '.env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS' \
-  '.env //= {} | .env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS = "1"' \
-  'env.CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS'
-
-# ── convergent cleanup: env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS ──
-# Earlier versions wrote it as "1". Observer agents block watching pull requests
-# from Claude Code, so the key is removed — only when it holds the "1" this
-# installer wrote; any other value was set by hand and is left alone.
+# ── convergent cleanup: the env vars earlier versions wrote ──
+# settings.sh no longer writes anything into `env`. Earlier versions set five
+# CLAUDE_CODE_* keys there; observer agents in particular block watching pull
+# requests from Claude Code, and the rest were experiments or pins of defaults
+# that are better left to Claude Code itself. Each key is removed only when it
+# still holds the exact value this installer wrote — any other value was set by
+# hand and is left alone — and `env` itself goes only if that leaves it empty.
+# install-windows.ps1 runs the same cleanup (plus its own PowerShell-tool key).
 # TEMPORARY: delete once every machine has run this version.
-if jq -e '.env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS? == "1"' "$SETTINGS" >/dev/null 2>&1; then
-  _settings_apply 'del(.env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS)' \
-    "env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS removed (observer agents block PR watching)" \
-    "could not remove env.CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS — settings.json left untouched"
+_env_stale='{
+  "CLAUDE_CODE_EXPERIMENTAL_OBSERVER_AGENTS": "1",
+  "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
+  "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "6",
+  "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3",
+  "CLAUDE_CODE_THRIFTY_SONIC": "0"
+}'
+if jq -e --argjson stale "$_env_stale" \
+    '(.env | type) == "object" and (.env | to_entries | any(.value == $stale[.key]))' \
+    "$SETTINGS" >/dev/null 2>&1; then
+  _settings_apply '.env |= with_entries(select(.value != $stale[.key]))
+      | if .env == {} then del(.env) else . end' \
+    "stale CLAUDE_CODE_* env vars removed from settings.json" \
+    "could not remove the stale env vars — settings.json left untouched" \
+    --argjson stale "$_env_stale"
 fi
-
-# ── env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS: the ceiling on agent teams ──
-# The harness default is 20 concurrent agents (documented on the sub-agents
-# page). With agent teams on, every named subagent becomes a teammate, so 20 is
-# a stampede waiting for a prompt that says "in parallel".
-#
-# 6 keeps room for real parallel work while staying far below that stampede.
-# The cap is global, not scoped to teams, so it also bounds an ordinary Explore
-# fan-out. Tune it here, not in a prompt.
-#
-# It is genuinely ENFORCED, unlike a budget written in a prompt: past the limit
-# the Agent call is refused with "Concurrent subagent limit reached. Do not
-# retry." The binary names the variable in that message.
-#
-# Its plausible sibling `CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION` is in the
-# binary's env-name registry (2.1.267) with NO reader — setting it is a silent
-# no-op. Don't add it.
-#
-# Guarded like every key here, so a machine that already carries another value
-# keeps it: changing the number below reaches new machines only.
-_settings_set_if_absent '.env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS' \
-  '.env //= {} | .env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "6"' \
-  'env.CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS (6)'
-
-# ── env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: how deep agents may nest ──
-# How many levels of subagent-inside-subagent are allowed; past it the Agent
-# call is refused with "Subagent nesting limit reached". Documented, default 3.
-#
-# Pinned AT the default on purpose. Unset does not mean 3: the 2.1.287 binary
-# reads the env var first and otherwise takes a server-side value
-# (`tengu_hazel_trellis`) whose fallback is 3 — the same shape as THRIFTY_SONIC
-# above, a number the server can move per session. Setting it keeps the depth a
-# versioned decision rather than an experiment's.
-_settings_set_if_absent '.env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH' \
-  '.env //= {} | .env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH = "3"' \
-  'env.CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH (3)'
+unset _env_stale
 
 # ── convergent cleanup: the pre-rename bitacora hook entry ──
 # Must run BEFORE the block that registers the new one, or the guard below sees a
@@ -546,8 +470,8 @@ _settings_strip_hooks 'hooks/bitacora' \
 # plugins/logbook/hooks/logbook.sh only detects the commit and returns one line of
 # context.
 #
-# `matcher` covers BOTH tool names: settings.json sets CLAUDE_CODE_USE_POWERSHELL_TOOL
-# on Windows, and any session that inherits it routes commits through PowerShell
+# `matcher` covers BOTH tool names: on Windows Claude Code's PowerShell tool is on
+# by default for claude.ai/Console accounts and routes commits through PowerShell
 # instead of Bash. Matching only "Bash" is how this would go quietly dead.
 #
 # Invoked as `bash ~/.claude/hooks/…` rather than as the script itself: the file
@@ -566,18 +490,20 @@ _settings_add_hook PostToolUse 'Bash|PowerShell' \
   'hooks/logbook' 'logbook PostToolUse hook'
 
 # ── PreToolUse hook: file changes go through Edit/Write, not Bash ──
-# The enforcement half of the THRIFTY_SONIC block above: that switch removes the
-# Bash-first steer, this denies what slips through anyway (the switch is
-# undocumented and can vanish in any release). What it blocks and lets through is
-# in claude/hooks/no-bash-edits.py.
+# In auto and bypassPermissions mode Claude Code sends the model a "Bash-first"
+# steer (a server-side experiment): read with cat/sed -n, edit with sed, heredocs
+# or scripts. A change made that way has no diff, no /rewind checkpoint, no
+# path-scoped rules or nested CLAUDE.md. This denies the shell edits so they go
+# through Edit/Write. What it blocks and lets through is in
+# claude/hooks/no-bash-edits.py.
 #
 # `/usr/bin/python3`, never a bare `python3`: on this Mac that resolves to a pyenv
 # shim, which fails outright in any project whose .python-version names an
 # uninstalled version — on every Bash call. The system interpreter is always
 # there once Homebrew is (it requires the Command Line Tools) and on Debian/Ubuntu.
 #
-# No Windows twin: sessions there run PowerShell (CLAUDE_CODE_USE_POWERSHELL_TOOL)
-# and this parses bash.
+# No Windows twin: sessions there mostly run Claude Code's PowerShell tool, and
+# this parses bash.
 #
 # Same deep-scan guard as the logbook block, for the same reason: .hooks.PreToolUse
 # is shared with other tools' entries.

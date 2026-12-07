@@ -18,7 +18,7 @@ from the parent, and that `jq` is already installed.
 
 **1 — `settings.sh`.** The only thing we write by hand: `statusLine` (+ `refreshInterval`),
 `permissions.allow/ask/deny`, `attribution.commit/pr`, the logbook `PostToolUse` hook, the
-`no-bash-edits` `PreToolUse` hook, `env.CLAUDE_CODE_THRIFTY_SONIC`, and the convergent cleanups (the obsolete `tmux-claude-session-manager` hooks, and the pre-rename
+`no-bash-edits` `PreToolUse` hook, and the convergent cleanups (the `env.CLAUDE_CODE_*` vars earlier versions wrote, the obsolete `tmux-claude-session-manager` hooks, and the pre-rename
 `bitacora`/`wiki` symlinks and hook entry). Additive-only, with a guard: if the key already
 exists on that machine, it is not touched. Two exceptions. `permissions.ask` and `.deny` are
 unioned with the repo's rules on every run (and `retired` rules are stripped from all three
