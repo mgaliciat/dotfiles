@@ -42,7 +42,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
    source ~/.zshenv.local
    ```
 
-   The vault's MCP (`logbook-mcp`, which the logbook skills write through) is not
+   The vault app's MCP (`logbook-mcp`, which also serves its skills) is not
    the installer's job: after the install, run the one-line command in the notes of
    the vault's 1Password item. It needs `op` installed and signed in.
 

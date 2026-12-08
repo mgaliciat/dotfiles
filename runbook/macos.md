@@ -42,7 +42,7 @@ per-machine files and the two silent guards.
    source ~/.zshenv.local
    ```
 
-   The vault's MCP (`logbook-mcp`, which the logbook skills write through) is not
+   The vault app's MCP (`logbook-mcp`, which also serves its skills) is not
    the installer's job: after step 2, run the one-line command in the notes of the
    vault's 1Password item. It needs `op` installed and signed in.
 
@@ -144,8 +144,8 @@ per-machine files and the two silent guards.
 
 ```bash
 readlink ~/.zshrc ~/.zprofile ~/.config/nvim ~/.local/bin/claude-api-env   # all into the repo
-readlink ~/.claude/CLAUDE.md ~/.claude/skills/logbook ~/.claude/hooks/logbook.sh
-readlink ~/.gemini/config/plugins/logbook                           # Antigravity: same plugin
+readlink ~/.claude/CLAUDE.md ~/.claude/hooks/no-bash-edits.py
+ls ~/.claude/skills/logbook 2>/dev/null                             # prints nothing: retired, the run unlinks it
 jq '.mcpServers | keys' ~/.gemini/config/mcp_config.json            # optional: only where an MCP was added to Antigravity by hand
 claude mcp list                                                     # context7, codebase-memory, and logbook-mcp once added by hand
 command -v rtk                                                      # prints nothing: retired, the run uninstalls it

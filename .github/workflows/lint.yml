@@ -33,7 +33,7 @@ jobs:
           shellcheck -x \
             install.sh install-linux.sh \
             scripts/lib.sh scripts/claude-api-env scripts/claude-wt \
-            claude/install/*.sh plugins/logbook/hooks/logbook.sh claude/statusline.sh claude/statusline-command.sh
+            claude/install/*.sh claude/statusline.sh claude/statusline-command.sh
 
       # Every loop here collects failures in $failed and exits on it. A plain
       # `check "$f" && echo ok` does NOT fail the step: the runner's `bash -e`
@@ -44,46 +44,10 @@ jobs:
           failed=0
           for f in install.sh install-linux.sh scripts/lib.sh \
                    scripts/claude-api-env scripts/claude-wt \
-                   claude/install/*.sh plugins/logbook/hooks/logbook.sh claude/statusline.sh claude/statusline-command.sh; do
+                   claude/install/*.sh claude/statusline.sh claude/statusline-command.sh; do
             if bash -n "$f"; then echo "ok    $f"; else echo "FAIL  $f"; failed=1; fi
           done
           exit $failed
-
-      # logbook.sh and logbook.ps1 are hand-kept twins that must hand the model
-      # the same reminder. The literal is found by the skill it names rather than
-      # by the code around it, so reworking either hook's plumbing keeps the
-      # check working. Each file is read with its own quoting: in the .sh the
-      # literal is a JSON string inside a single-quoted jq program (\" and '\''),
-      # in the .ps1 a single-quoted string ('').
-      # The .ps1 spells the dash as an ASCII "-" where the .sh has an em dash on
-      # purpose: Windows PowerShell 5.1 reads a BOM-less script as cp1252 and
-      # would mangle it. So only the .sh side is folded, and the .ps1 literal
-      # must be plain ASCII.
-      - name: logbook reminder, .sh ↔ .ps1
-        run: |
-          literal() {
-            local hits
-            hits=$(grep -oE "$2" "$1" || true)
-            if [ "$(grep -c . <<<"$hits")" -ne 1 ]; then
-              echo "FAIL  $1: expected exactly one quoted string naming logbook:entry, found: ${hits:-none}" >&2
-              return 1
-            fi
-            printf '%s\n' "${hits:1:${#hits}-2}"
-          }
-          sh=$(literal plugins/logbook/hooks/logbook.sh '"([^"\\]|\\.)*logbook:entry([^"\\]|\\.)*"')
-          ps=$(literal plugins/logbook/hooks/logbook.ps1 "'([^']|'')*logbook:entry([^']|'')*'")
-          sh=$(sed -e "s/'\\\\''/'/g" -e 's/\\"/"/g' -e 's/—/-/g' <<<"$sh")
-          ps=${ps//\'\'/\'}
-          if LC_ALL=C grep -q '[^ -~]' <<<"$ps"; then
-            echo "FAIL  plugins/logbook/hooks/logbook.ps1: the reminder has a non-ASCII character, which PowerShell 5.1 mangles"
-            exit 1
-          fi
-          if [ "$sh" = "$ps" ]; then echo "ok    reminders match"
-          else
-            echo "FAIL  the two reminders differ (.sh <, .ps1 >):"
-            diff <(echo "$sh") <(echo "$ps") || true
-            exit 1
-          fi
 
       - name: zsh -n
         run: |
@@ -111,25 +75,10 @@ jobs:
       - name: jq (json validity)
         run: |
           failed=0
-          for f in claude/install/permissions.json nvim/lazy-lock.json \
-                   plugins/logbook/.claude-plugin/plugin.json plugins/logbook/plugin.json; do
+          for f in claude/install/permissions.json nvim/lazy-lock.json; do
             if jq empty "$f"; then echo "ok    $f"; else echo "FAIL  $f"; failed=1; fi
           done
           exit $failed
-
-      # The logbook plugin carries two manifests for the same plugin, kept in
-      # sync by hand. A version bumped in one only ships a plugin that reports
-      # two different versions depending on the host that loads it.
-      - name: logbook manifests agree
-        run: |
-          fields='{name, version, description, author}'
-          if diff <(jq -S "$fields" plugins/logbook/.claude-plugin/plugin.json) \
-                  <(jq -S "$fields" plugins/logbook/plugin.json); then
-            echo "ok    name, version, description, author"
-          else
-            echo "FAIL  plugins/logbook/.claude-plugin/plugin.json (<) and plugins/logbook/plugin.json (>) disagree"
-            exit 1
-          fi
 
   python:
     runs-on: ubuntu-latest
@@ -172,7 +121,7 @@ jobs:
     runs-on: ubuntu-latest
     # One list for both pwsh steps, so a script cannot be parsed but not analyzed.
     env:
-      PS_SCRIPTS: install-windows.ps1 claude/statusline-command.ps1 claude/statusline.ps1 plugins/logbook/hooks/logbook.ps1
+      PS_SCRIPTS: install-windows.ps1 claude/statusline-command.ps1 claude/statusline.ps1
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
