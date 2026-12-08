@@ -24,56 +24,20 @@ link "$DOTFILES/claude/statusline.sh" "$HOME/.claude/statusline.sh"
 link "$DOTFILES/claude/statusline-command.sh" "$HOME/.claude/statusline-command.sh"
 link "$DOTFILES/claude/CLAUDE.md"     "$HOME/.claude/CLAUDE.md"
 
-# Per-ITEM skill symlinks — NOT the whole ~/.claude/skills/ dir. Symlinking the
-# whole dir is out (see project CLAUDE.md: per-machine content, .gitignore
-# leak risk). A hand-authored skill we DO version is the additive exception: we
-# control its content, it sits beside the per-machine skills (`learned`,
-# `codebase-memory`) without touching them, and there is no
-# leak because the repo folder only ever holds what we put there.
-#
-# `logbook` covers BOTH vault layers, capture and synthesis: `/logbook:entry`
-# writes one immutable note per invocation into entries/, and ingest/query/lint
-# work over the wiki/ pages synthesized from those notes. On top of that,
-# guide/runbook/document/walkthrough AUTHOR new documents into guides/, runbooks/,
-# docs/ and flows/ from verified sources rather than from the session's context —
-# `walkthrough` anchors every diagram node to a file:line at a pinned commit SHA,
-# so its page can be re-verified mechanically. `task` is the odd one: a per-repo
-# board in tasks/, the one MUTABLE layer, holding pending work with a code anchor
-# when it is technical. `run` executes the job a note describes (a feature or PR
-# review stamped from a template) and records the outcome back in that note. The
-# per-vault taxonomy is
-# NOT here — it lives in the vault's own wiki/CLAUDE.md, versioned with the content
-# it governs. The plugin is the engine, that file is the config.
-#
-# NOTE: `logbook` is a skills-dir PLUGIN, not a plain skill — the dir holds a
-# `.claude-plugin/plugin.json` (skills: ./skills/) so Claude Code auto-loads it as
-# `logbook@skills-dir`, bundling ten sub-skills that invoke as `/logbook:entry`,
-# `/logbook:ingest`, `/logbook:query`, `/logbook:lint`, `/logbook:guide`,
-# `/logbook:runbook`, `/logbook:document`, `/logbook:walkthrough`,
-# `/logbook:task`, `/logbook:run`. Plugin skills are ALWAYS
-# namespaced with a colon: invocation is `/<plugin>:<folder>` (folder = skill name,
-# `logbook` = plugin `name:` from plugin.json). So the folders are the bare nouns
-# and verbs (entry, ingest, …) and you type the real colon form `/logbook:lint` —
-# the `:` is a typeable invocation, not a display label.
-# It installs by THIS symlink alone — a skills-dir plugin is referenced in place,
-# so a `git pull` propagates edits with no marketplace and no copy into
-# ~/.claude/plugins/cache (unlike mechanism 3 in plugins.sh). That's why nothing
-# here differs from a plain skill, and why plugins.sh has no `logbook` entry. The
-# plugin's value is packaging: one dir, one symlink, and the skills share two spec
-# files at the root (each SKILL.md reads them first) so the spec is single-source —
-# ENGINE.md for the vault's layers and tools, AUTHORING.md for the evidence rule
-# the four authoring skills follow. `entry`, `task` and `run` are deliberately
-# outside both and self-contained: reading three spec files first is a cost none
-# of them would earn back.
-link "$DOTFILES/plugins/logbook" "$HOME/.claude/skills/logbook"
-
-# The same dir, linked a second time where Antigravity scans for global plugins
-# (antigravity.google/docs/plugins: ~/.gemini/config/plugins/<name>/, manifest
-# `plugin.json` at the root, `skills/` and `rules/` beside it). That is why the
-# plugin carries two manifests: `.claude-plugin/plugin.json` for Claude Code and
-# a plain `plugin.json` for Antigravity. Its MCP server is registered per host in
-# binaries.sh, next to the Claude Code one, because the URL and token are secrets.
-link "$DOTFILES/plugins/logbook" "$HOME/.gemini/config/plugins/logbook"
+# ── convergent cleanup: the logbook plugin ──
+# plugins/logbook (the vault skills, its post-commit hook, both manifests) is not
+# in the repo any more: the vault app serves its skills through its own MCP now.
+# The links earlier runs made point into this repo and dangle — a dangling skill
+# dir is one Claude Code tries to load and cannot — so they go. unlink_ours only
+# removes links into $DOTFILES, so a real per-machine dir by that name stays.
+# The hook entries in settings.json are stripped further down.
+# TEMPORARY: delete once every machine has run this version.
+for _stale in "$HOME/.claude/skills/logbook" \
+              "$HOME/.gemini/config/plugins/logbook" \
+              "$HOME/.claude/hooks/logbook.sh"; do
+  unlink_ours "$_stale"
+done
+unset _stale
 
 # ── convergent cleanup: the agent-teams skill and agents ──
 # The `team` skill and the three agent definitions (scope-guard,
@@ -108,16 +72,12 @@ for _theme in "$HOME"/.claude/themes/*.json; do
 done
 unset _theme
 
-# The logbook's event half. A skill cannot fire on a git event — it only
-# self-activates on what the user says — so the "log after a commit lands" trigger
-# is a PostToolUse hook (registered further down) pointing at this script.
 # ~/.claude/hooks/ is a real per-machine dir (codebase-memory-mcp writes its own
-# hooks there), so this is a per-ITEM link for the same reason as the skills above.
-link "$DOTFILES/plugins/logbook/hooks/logbook.sh" "$HOME/.claude/hooks/logbook.sh"
+# hooks there), so this is a per-ITEM link, never the parent dir.
 link "$DOTFILES/claude/hooks/no-bash-edits.py" "$HOME/.claude/hooks/no-bash-edits.py"
 
 # ── convergent cleanup: the pre-rename `bitacora` + `wiki` names ──
-# `wiki` and `bitacora` are former names of what is now the `logbook` plugin.
+# `wiki` and `bitacora` are former names of the retired `logbook` plugin.
 # Where those symlinks still exist they dangle — a dangling skill dir is a skill Claude
 # Code tries to load and cannot. Guarded on -L so a REAL per-machine dir that
 # happens to carry one of those names is never touched. TEMPORARY: delete once
@@ -454,40 +414,16 @@ if jq -e --argjson stale "$_env_stale" \
 fi
 unset _env_stale
 
-# ── convergent cleanup: the pre-rename bitacora hook entry ──
-# Must run BEFORE the block that registers the new one, or the guard below sees a
-# settings.json with no "hooks/logbook" string, appends ours, and leaves the dead
-# `hooks/bitacora.sh` entry beside it firing exit 127 on every commit. Same shape
-# as the state.sh cleanup at the bottom of this file. TEMPORARY, same terms.
-_settings_strip_hooks 'hooks/bitacora' \
-  "pre-rename bitacora hook stripped from settings.json" \
-  "pre-rename hook cleanup failed — settings.json left untouched"
-
-# ── PostToolUse hook: logbook entry after a commit ──
-# The one thing a SKILL cannot do is fire on an event: it self-activates on what
-# the user says, and "write the entry after you commit" has no user utterance to
-# hang on. So the trigger is a hook and the how-to stays in the skill —
-# plugins/logbook/hooks/logbook.sh only detects the commit and returns one line of
-# context.
-#
-# `matcher` covers BOTH tool names: on Windows Claude Code's PowerShell tool is on
-# by default for claude.ai/Console accounts and routes commits through PowerShell
-# instead of Bash. Matching only "Bash" is how this would go quietly dead.
-#
-# Invoked as `bash ~/.claude/hooks/…` rather than as the script itself: the file
-# arrives through a symlink from a fresh clone, and git does not always carry the
-# exec bit (it never does on Windows checkouts). Naming the interpreter sidesteps
-# the whole question.
-#
-# Guarded on the COMMAND STRING appearing anywhere in .hooks, not on a jq path:
-# .hooks.PostToolUse is an array shared with other tools (codebase-memory-mcp
-# registers its own entries there), so `_settings_set_if_absent` cannot be used —
-# its key would be satisfied by somebody else's hook and ours would never land,
-# or a re-run would append a duplicate. Deep-scanning for our own command is the
-# only check that is both idempotent and additive.
-_settings_add_hook PostToolUse 'Bash|PowerShell' \
-  'bash ~/.claude/hooks/logbook.sh' \
-  'hooks/logbook' 'logbook PostToolUse hook'
+# ── convergent cleanup: the logbook PostToolUse hook ──
+# Earlier versions registered `bash ~/.claude/hooks/logbook.sh` (and, before the
+# rename, `hooks/bitacora.sh`) as a PostToolUse hook that reminded the model to
+# write the vault entry after each commit. The plugin is gone and its script
+# with it, so the entry would fail on every Bash call. Matched on the script
+# path; the rest of .hooks is untouched.
+# TEMPORARY: delete once every machine has run this version.
+_settings_strip_hooks 'hooks/(logbook|bitacora)\.sh' \
+  "logbook hook stripped from settings.json" \
+  "logbook hook cleanup failed — settings.json left untouched"
 
 # ── PreToolUse hook: file changes go through Edit/Write, not Bash ──
 # In auto and bypassPermissions mode Claude Code sends the model a "Bash-first"
@@ -505,8 +441,8 @@ _settings_add_hook PostToolUse 'Bash|PowerShell' \
 # No Windows twin: sessions there mostly run Claude Code's PowerShell tool, and
 # this parses bash.
 #
-# Same deep-scan guard as the logbook block, for the same reason: .hooks.PreToolUse
-# is shared with other tools' entries.
+# Guarded on a deep scan for our own command, not on a jq path: .hooks.PreToolUse
+# is shared with other tools' entries (see _settings_add_hook).
 if [[ ! -x /usr/bin/python3 ]]; then
   echo "⚠️  /usr/bin/python3 not found — skipping the no-bash-edits hook"
 else

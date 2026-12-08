@@ -17,9 +17,9 @@ from the parent, and that `jq` is already installed.
 | **3** | `plugins.sh` | The **Claude Code CLI** (`claude plugin`) | Handled by the CLI |
 
 **1 — `settings.sh`.** The only thing we write by hand: `statusLine` (+ `refreshInterval`),
-`permissions.allow/ask/deny`, `attribution.commit/pr`, the logbook `PostToolUse` hook, the
-`no-bash-edits` `PreToolUse` hook, and the convergent cleanups (the `env.CLAUDE_CODE_*` vars earlier versions wrote, the obsolete `tmux-claude-session-manager` hooks, and the pre-rename
-`bitacora`/`wiki` symlinks and hook entry). Additive-only, with a guard: if the key already
+`permissions.allow/ask/deny`, `attribution.commit/pr`, the
+`no-bash-edits` `PreToolUse` hook, and the convergent cleanups (the `env.CLAUDE_CODE_*` vars earlier versions wrote, the obsolete `tmux-claude-session-manager` hooks, and the retired `logbook` plugin: its symlinks, the pre-rename
+`bitacora`/`wiki` ones, and its `PostToolUse` hook entry). Additive-only, with a guard: if the key already
 exists on that machine, it is not touched. Two exceptions. `permissions.ask` and `.deny` are
 unioned with the repo's rules on every run (and `retired` rules are stripped from all three
 lists), so a tightening reaches machines that already had a deny list; `allow` keeps the guard.
@@ -27,8 +27,7 @@ lists), so a tightening reaches machines that already had a deny list; `allow` k
 machine still on exactly 60 — this file's old default, so never a hand-picked value — moves to 1.
 `theme` is not written: themes are rex's job, outside this repo (a `custom:<id>` left behind by an
 older version, naming one of the repo's removed themes, is deleted once). It also symlinks the versioned pieces of `claude/` —
-`statusline-command.sh` (the default `statusLine` on a fresh machine, and the file `/statusline` edits from the chat, so its changes land in the repo) and `statusline.sh`, the user-level `CLAUDE.md`, `hooks/logbook.sh`, `hooks/no-bash-edits.py`, and the skill plugin we author
-(`skills/logbook`), one `link` per item and never the parent dir.
+`statusline-command.sh` (the default `statusLine` on a fresh machine, and the file `/statusline` edits from the chat, so its changes land in the repo) and `statusline.sh`, the user-level `CLAUDE.md` and `hooks/no-bash-edits.py`, one `link` per item and never the parent dir.
 
 The two hooks are the entries here that cannot use the `_settings_set_if_absent` helper:
 `.hooks.PostToolUse` and `.hooks.PreToolUse` are arrays shared with other tools

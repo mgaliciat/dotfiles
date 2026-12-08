@@ -5,14 +5,12 @@
 # this script is NOT a port of the rest of the dotfiles — see CLAUDE.md, the
 # "per-machine split" section. It covers only:
 #   - symlinks for claude/statusline-command.ps1 and claude/statusline.ps1,
-#     claude/CLAUDE.md, the plugin we author
-#     (plugins/logbook, into ~/.claude/skills/ and Antigravity's
-#     ~/.gemini/config/plugins/), its hooks/logbook.ps1, and git/.gitignore_global
+#     claude/CLAUDE.md, and git/.gitignore_global
 #   - statusLine (+ refreshInterval), base permissions, attribution,
 #     outputStyle, fallbackModel, autoContinueAtUsageLimit,
 #     preferredNotifChannel, the PowerShell-tool and experimental-feature env
-#     vars, and the logbook PostToolUse hook in settings.json (CI checks this list against
-#     settings.sh)
+#     vars in settings.json (CI checks this list against settings.sh)
+#   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #     (equivalent to the jq blocks in install.sh/install-linux.sh, native JSON here)
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
 #   - codebase-memory-mcp — the `-ui-` release asset, NOT the official
@@ -199,36 +197,40 @@ Set-DotfileSymlink (Join-Path $Dotfiles "claude\statusline-command.ps1") (Join-P
 Set-DotfileSymlink (Join-Path $Dotfiles "claude\statusline.ps1") (Join-Path $ClaudeDir "statusline.ps1")
 Set-DotfileSymlink (Join-Path $Dotfiles "claude\CLAUDE.md")      (Join-Path $ClaudeDir "CLAUDE.md")
 
-# The per-ITEM skill plugin we author (logbook) -- mirror of settings.sh's
-# per-item symlinks. NOT the whole skills/ dir: that stays per-machine (`learned`,
-# `codebase-memory`) and versioning it risks leaking
-# personal state. This one we control and version, so it symlinks in beside the
-# others. `logbook` is a skills-dir plugin (.claude-plugin/plugin.json) but
-# installs by THIS symlink alone -- referenced in place, so `git pull` propagates
-# edits with no copy and no marketplace. Its ten sub-skills invoke as
-# /logbook:entry, /logbook:ingest, /logbook:query, /logbook:lint, /logbook:guide,
-# /logbook:runbook, /logbook:document, /logbook:walkthrough, /logbook:task,
-# /logbook:run.
-# skills/ may not exist yet (codebase-memory-mcp creates it later), so make it
-# first.
+# ~/.claude/skills/ stays per-machine (`learned`, `codebase-memory`): nothing of
+# ours is linked into it any more, but the cleanups below sweep it and the
+# gh-stack block reads it. skills/ may not exist yet (codebase-memory-mcp creates
+# it later), so make it first.
 #
-# Runtime note: all ten read and write through the `logbook-mcp` MCP, which is
-# registered by hand from the vault's 1Password item, not by this script.
-#
-# $SkillsDir is also read by the gh-stack block far below. Keep the assignment
-# above the symlinks, not inside them: with $ErrorActionPreference = "Stop",
-# `Join-Path $null` throws and everything after it (the gh-stack skill, Nerd
-# Fonts, the Windows Terminal font and keybindings) silently stops installing.
+# Keep the assignment up here, not inside a later block: with
+# $ErrorActionPreference = "Stop", `Join-Path $null` throws and everything after
+# it (the gh-stack skill, Nerd Fonts, the Windows Terminal font and keybindings)
+# silently stops installing.
 $SkillsDir = Join-Path $ClaudeDir "skills"
 New-Item -ItemType Directory -Path $SkillsDir -Force | Out-Null
-Set-DotfileSymlink (Join-Path $Dotfiles "plugins\logbook") (Join-Path $SkillsDir "logbook")
+$HooksDir = Join-Path $ClaudeDir "hooks"
+New-Item -ItemType Directory -Path $HooksDir -Force | Out-Null
 
-# The same dir, linked a second time where Antigravity scans for global plugins
-# (~/.gemini/config/plugins/<name>/, plain `plugin.json` at the root -- see the
-# twin block in settings.sh). mklink does not create the parent, hence New-Item.
-$AgyPluginsDir = Join-Path $HOME ".gemini\config\plugins"
-New-Item -ItemType Directory -Path $AgyPluginsDir -Force | Out-Null
-Set-DotfileSymlink (Join-Path $Dotfiles "plugins\logbook") (Join-Path $AgyPluginsDir "logbook")
+# Convergent cleanup of the retired logbook plugin, twin of the block in
+# settings.sh. plugins\logbook is gone from the repo (the vault app serves its
+# skills through its own MCP now), so the links an earlier run made into
+# ~/.claude/skills/, Antigravity's ~/.gemini/config/plugins/ and ~/.claude/hooks/
+# dangle. Only a link whose target is inside this repo goes; .Delete(), not
+# Remove-Item, which recurses into a directory symlink's target. The hook entry
+# in settings.json is stripped in the settings block below.
+# TEMPORARY: delete once every machine has run this version.
+foreach ($LogbookPath in @(
+    (Join-Path $SkillsDir "logbook"),
+    (Join-Path $HOME ".gemini\config\plugins\logbook"),
+    (Join-Path $HooksDir "logbook.ps1")
+)) {
+    $LogbookItem = Get-Item -LiteralPath $LogbookPath -Force -ErrorAction SilentlyContinue
+    if ($LogbookItem -and $LogbookItem.LinkType -eq "SymbolicLink" -and
+        "$($LogbookItem.Target)".StartsWith($Dotfiles, [StringComparison]::OrdinalIgnoreCase)) {
+        $LogbookItem.Delete()
+        Write-Host "OK  removed logbook symlink $LogbookPath"
+    }
+}
 
 # ─── convergent cleanup: the agent-teams skill and agents ───
 # Twin of the block in settings.sh. Sweeps DANGLING symlinks to the `team` skill
@@ -270,18 +272,9 @@ foreach ($ThemeItem in @(Get-ChildItem -LiteralPath $ClaudeThemesDir -Filter *.j
     }
 }
 
-# The logbook's event half: a skill cannot fire on a git event, so the "log after
-# a commit lands" trigger is a PostToolUse hook (registered in the settings block
-# below) pointing at this script. The .PS1, not the .sh, for the same reason as
-# statusline above -- no bash, no jq. ~/.claude/hooks/ is a real per-machine dir
-# (codebase-memory-mcp writes its own hooks there), hence a per-ITEM link again.
-$HooksDir = Join-Path $ClaudeDir "hooks"
-New-Item -ItemType Directory -Path $HooksDir -Force | Out-Null
-Set-DotfileSymlink (Join-Path $Dotfiles "plugins\logbook\hooks\logbook.ps1") (Join-Path $HooksDir "logbook.ps1")
-
-# Convergent cleanup of the pre-rename names `wiki` and `bitacora`: those
-# symlinks dangle where present -- a dangling skill dir is a skill Claude Code
-# tries to load and cannot. ReparsePoint-guarded so a REAL
+# Convergent cleanup of `wiki` and `bitacora`, the logbook plugin's pre-rename
+# names: those symlinks dangle where present -- a dangling skill dir is a skill
+# Claude Code tries to load and cannot. ReparsePoint-guarded so a REAL
 # per-machine dir carrying one of those names is never touched, and .Delete() not
 # Remove-Item for the same reason Set-DotfileSymlink uses it: Remove-Item on a
 # directory symlink recurses into the target and would wipe the repo's own files.
@@ -517,64 +510,29 @@ if (($Settings.PSObject.Properties.Name -contains "env") -and ($Settings.env -is
     }
 }
 
-# ─── PostToolUse hook: logbook entry after a commit ─────────────
-# Twin of the jq block in settings.sh. A SKILL cannot fire on an event -- it
-# self-activates on what the user says, and "write the entry after you commit"
-# has no user utterance to hang on -- so the trigger is a hook and the how-to
-# stays in the skill. The script only detects the commit and returns one line.
-#
-# `matcher` covers BOTH tool names: Claude Code's PowerShell tool is on by
-# default for claude.ai/Console accounts, so commits normally route through
-# PowerShell, but a session driving Git Bash uses Bash. Matching one is how this
-# would go quietly dead.
-#
-# ABSOLUTE path, like the statusLine block: `~` is not expanded here.
-#
-# Guarded on the COMMAND STRING appearing anywhere in the object, not on a
-# property path: .hooks.PostToolUse is an array shared with other tools
-# (codebase-memory-mcp registers its own entries there), so an "is the key
-# present" guard would either be satisfied by somebody else's hook -- ours never
-# landing -- or append a duplicate on every re-run.
-$LogbookPs1 = Join-Path $HooksDir "logbook.ps1"
-
-# Strip the pre-rename `bitacora.ps1` entry FIRST. Without this the guard below
-# sees no "logbook.ps1" string, appends ours, and leaves the dead entry beside it
-# failing on every commit. Mirror of the same cleanup in settings.sh.
-# TEMPORARY, same terms.
+# ─── convergent cleanup: the logbook PostToolUse hook ───────────
+# Twin of the jq block in settings.sh. Earlier versions registered logbook.ps1
+# (and, before the rename, bitacora.ps1) as a PostToolUse hook that reminded the
+# model to write the vault entry after each commit. The plugin and its script
+# are gone, so the entry would fail on every call. Matched on the script name;
+# every other PostToolUse entry is kept.
+# TEMPORARY: delete once every machine has run this version.
 if (($Settings.PSObject.Properties.Name -contains "hooks") -and
     ($Settings.hooks.PSObject.Properties.Name -contains "PostToolUse")) {
     $KeptHooks = @(@($Settings.hooks.PostToolUse) | Where-Object {
-        -not (@($_.hooks) | Where-Object { [string]$_.command -like "*bitacora.ps1*" })
+        -not (@($_.hooks) | Where-Object { [string]$_.command -match '(logbook|bitacora)\.ps1' })
     })
     if ($KeptHooks.Count -ne @($Settings.hooks.PostToolUse).Count) {
-        $Settings.hooks.PostToolUse = $KeptHooks
-        Write-Host "OK  pre-rename bitacora hook stripped from settings.json"
+        if ($KeptHooks.Count -eq 0) {
+            $Settings.hooks.PSObject.Properties.Remove("PostToolUse")
+            if (@($Settings.hooks.PSObject.Properties).Count -eq 0) {
+                $Settings.PSObject.Properties.Remove("hooks")
+            }
+        } else {
+            $Settings.hooks.PostToolUse = $KeptHooks
+        }
+        Write-Host "OK  logbook hook stripped from settings.json"
     }
-}
-
-$SettingsJson = $Settings | ConvertTo-Json -Depth 10
-if ($SettingsJson -like "*logbook.ps1*") {
-    Write-Host "OK  logbook PostToolUse hook already in settings.json -- leaving it alone"
-} else {
-    if (-not ($Settings.PSObject.Properties.Name -contains "hooks")) {
-        $Settings | Add-Member -NotePropertyName "hooks" -NotePropertyValue ([PSCustomObject]@{})
-    }
-    if (-not ($Settings.hooks.PSObject.Properties.Name -contains "PostToolUse")) {
-        $Settings.hooks | Add-Member -NotePropertyName "PostToolUse" -NotePropertyValue @()
-    }
-    $LogbookHook = [PSCustomObject]@{
-        matcher = "Bash|PowerShell"
-        hooks   = @([PSCustomObject]@{
-            type    = "command"
-            command = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$LogbookPs1`""
-            timeout = 5
-        })
-    }
-    # @(...) + entry, not +=: PostToolUse may arrive as a single object rather than
-    # an array when settings.json holds exactly one entry, and += on that is a
-    # string concatenation, not an append.
-    $Settings.hooks.PostToolUse = @($Settings.hooks.PostToolUse) + $LogbookHook
-    Write-Host "OK  logbook PostToolUse hook added to settings.json"
 }
 
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
@@ -918,8 +876,8 @@ if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KE
 }
 
 # ─── the vault's MCP: not registered here (twin of binaries.sh) ───
-# The `logbook` skills write through a server named `logbook-mcp`, but which vault
-# that is (personal or work) is a per-machine choice with its own Access token. It is
+# The vault app's MCP server (which also serves its skills) points at one vault,
+# personal or work: a per-machine choice with its own Access token. It is
 # registered by hand with the one-line command kept in that vault's 1Password item.
 
 # No plugins installed right now. Install-ClaudePlugin stays for the next one --
