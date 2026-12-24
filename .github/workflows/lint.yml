@@ -5,9 +5,6 @@
 # installer or a zsh file is caught before it lands on the other machines.
 # Runtime validation is running the installer
 # (CLAUDE.md, "there is no test suite").
-#
-# The nvim config is NOT parsed here on purpose: it needs its plugins present
-# to load, and stubbing those out tests the stub, not the config.
 name: lint
 
 on:
@@ -58,24 +55,16 @@ jobs:
           done
           exit $failed
 
-  lua-json:
+  json:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-
-      # Syntax only (luac -p): nvim's runtime globals (`vim.*`) don't exist
-      # outside the editor, so nothing is executed.
-      - name: luac -p
-        run: |
-          sudo apt-get install -y -q lua5.1 >/dev/null
-          find nvim -name '*.lua' -print0 | xargs -0 -n1 luac5.1 -p
-          echo "ok  $(find nvim -name '*.lua' | wc -l) lua files"
 
       # Same $failed pattern as the shell job, for the same reason.
       - name: jq (json validity)
         run: |
           failed=0
-          for f in claude/install/permissions.json nvim/lazy-lock.json; do
+          for f in claude/install/permissions.json mouser/config.json; do
             if jq empty "$f"; then echo "ok    $f"; else echo "FAIL  $f"; failed=1; fi
           done
           exit $failed

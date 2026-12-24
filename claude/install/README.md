@@ -31,7 +31,7 @@ older version, naming one of the repo's removed themes, is deleted once). It als
 
 The hook is the one entry here that cannot use the `_settings_set_if_absent` helper:
 `.hooks.PreToolUse` is an array shared with other tools
-(codebase-memory-mcp's entries among them), so its guard deep-scans for our own
+(anything else on the machine may register there), so its guard deep-scans for our own
 command string instead of testing a `jq` path. Guarding on the path would either be satisfied by
 somebody else's hook — ours never landing — or append a duplicate on every run.
 
@@ -47,15 +47,12 @@ one script used to leave the other platform silently behind. The rationale for w
 of each list, and the merge semantics above, are in that file's `_comment`.
 
 **2 — `binaries.sh`.** You install the binary (brew / curl) and run *its* setup command, which is
-the one that writes hooks, MCP servers and skills into `~/.claude/`. Today: `codebase-memory-mcp`
-(MCP server + hooks + the `codebase-memory` skill), the `context7` endpoint, and the `gh-stack` skill
-(`npx skills add`, which resolves it from the `github/gh-stack` repo — the `gh` extension itself
-is installed by `bootstrap_gh_stack` in `scripts/lib.sh`, since it is not Claude Code state).
-That last one is the exception on idempotence: `skills add` re-downloads on every run, so the
-guard is ours (the destination dir).
+the one that writes hooks, MCP servers and skills into `~/.claude/`. Today: only the `context7`
+endpoint, which has no binary at all.
 It also holds the uninstall of `rtk`, retired: its own `init --global --uninstall` while the
 binary is still there, then a `jq` strip of its hook, the brew formula or `~/.local/bin/rtk`, and
-its config/data dirs, so a re-run converges once the binary is gone.
+its config/data dirs, so a re-run converges once the binary is gone. Same for `codebase-memory-mcp` (its own `uninstall`,
+then its hooks, binary, skill and index cache) and `gh-stack` (the `gh` extension and its skill).
 
 **3 — `plugins.sh`.** One `marketplace add` + one `install` and the CLI does the rest (including
 writing `extraKnownMarketplaces` / `enabledPlugins`). It is the cheapest way to add new skills or

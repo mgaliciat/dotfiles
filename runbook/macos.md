@@ -1,6 +1,6 @@
 # macOS
 
-Full stack: Ghostty, zsh, nvim, lazygit, Claude Code, fonts. Entry point
+Full stack: zsh, lazygit, Claude Code, fonts. Entry point
 `./install.sh`. Read [`README.md`](README.md) in this folder first for the
 per-machine files and the two silent guards.
 
@@ -16,20 +16,10 @@ per-machine files and the two silent guards.
 
 - **Claude Code** installed and on PATH, if you want the `context7` MCP server
   registered on the first pass. Neither installer installs it.
-- **Node.js** (for `npx`), only for the `gh-stack` skill. Without it that one
-  step prints `→ skipped` and everything else proceeds.
 - **1Password** running, only if this machine signs commits through
   `op-ssh-sign`. Unrelated to the installer; it bites on the first `git commit`.
 - **Rust toolchain via rustup**, only for Rust work — the installer never
-  touches it. nvim's rust-analyzer, rustfmt and std sources are rustup
-  components, and a rustup install without them leaves proxies on PATH that
-  fail on exec (so `command -v rust-analyzer` lies; `rust-analyzer --version`
-  does not):
-
-  ```bash
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-  rustup component add rust-analyzer rustfmt rust-src clippy
-  ```
+  touches it.
 
 ## First install
 
@@ -53,18 +43,16 @@ per-machine files and the two silent guards.
 
    What it does, in order:
    - symlinks the portable set (`.zshrc`, `.zshenv`, `.zprofile`,
-     `.gitignore_global`, `nvim`, lazygit, `~/.local/bin/{claude-api-env,claude-wt}`)
-     plus Ghostty (`config.ghostty` and `shaders/` into Application Support);
-   - installs the missing Homebrew formulae and casks (fonts included) and Paper
-     Mono by direct download, since it has no cask;
+     `.gitignore_global`, lazygit, `~/.local/bin/{claude-api-env,claude-wt}`),
+     and drops the links of the retired Ghostty and nvim configs (the apps stay);
+   - installs the missing Homebrew formulae and casks (fonts included);
    - configures Claude Code: `settings.json` keys (additive, guarded), the
-     `CLAUDE.md` / statusline / hook / skill symlinks, `codebase-memory-mcp`,
-     the `context7` MCP endpoint, the `gh-stack` skill; and takes `rtk` back off
-     a machine an earlier version put it on (its hook, the formula, its dirs);
-   - installs the `gh-stack` extension;
+     `CLAUDE.md` / statusline / hook symlinks and the `context7` MCP endpoint;
+     and takes `rtk`, `codebase-memory-mcp` and `gh-stack` back off a machine an
+     earlier version put them on (hooks, binaries, skills, data dirs);
    - takes tmux back off a machine an earlier version set it up on: the
      `~/.config/tmux` link and the tmux-claude-hatch clone (the formula stays);
-   - registers VS Code as the default app for `.ghostty` files, if installed.
+   - installs Mouser and links its config.
 
    On a machine that already has a `~/.zprofile` (OrbStack writes its init line
    there), the run moves it aside as `~/.zprofile.backup.<ts>` like any other
@@ -93,7 +81,7 @@ per-machine files and the two silent guards.
    that file:
 
    ```bash
-   git config --global core.editor nvim
+   git config --global core.editor vim
    git config --global pull.rebase true
    git config --global core.excludesfile ~/.gitignore_global
    ```
@@ -123,29 +111,19 @@ per-machine files and the two silent guards.
 
 5. `exec zsh`.
 
-6. Open Ghostty. The theme comes from rex (not this repo) and the font from
-   `~/.config/ghostty/config.local`, which the installer seeded (Recursive);
-   set `font-size` there. If the glyphs look wrong, check that each style
-   resolves to Recursive and not to the JetBrains Mono fallback:
-
-   ```bash
-   for s in regular bold italic bold_italic; do ghostty +show-face --string=a --style=$s; done
-   ```
-
-7. **Caps Lock → Option**: System Settings → Keyboard → Keyboard Shortcuts →
+6. **Caps Lock → Option**: System Settings → Keyboard → Keyboard Shortcuts →
    Modifier Keys. Per device, not in the repo. Do not use Karabiner for this on
    a Latin American layout — it swaps `<>` with `|°`.
 
 ## Verify
 
 ```bash
-readlink ~/.zshrc ~/.zprofile ~/.config/nvim ~/.local/bin/claude-api-env   # all into the repo
+readlink ~/.zshrc ~/.zprofile ~/.local/bin/claude-api-env   # all into the repo
 readlink ~/.claude/CLAUDE.md ~/.claude/hooks/no-bash-edits.py
 ls ~/.claude/skills/logbook 2>/dev/null                             # prints nothing: retired, the run unlinks it
-claude mcp list                                                     # context7, codebase-memory
-command -v rtk                                                      # prints nothing: retired, the run uninstalls it
+claude mcp list                                                     # context7
+command -v rtk codebase-memory-mcp                                  # prints nothing: retired, the run uninstalls them
 tgrep --version                                                     # brew formula; index/serve are per-repo, opt-in
-nvim --headless '+Lazy! sync' +qa                                   # first plugin install, non-interactive
 ```
 
 ## Re-run after a pull
@@ -154,8 +132,7 @@ nvim --headless '+Lazy! sync' +qa                                   # first plug
 cd ~/dotfiles && git pull && ./install.sh && exec zsh
 ```
 
-Then the reload table in the folder README. Ghostty in particular: saving the
-file does nothing on screen until `Cmd+Shift+R`.
+Then the reload table in the folder README.
 
 ## Troubleshooting
 
@@ -165,26 +142,14 @@ file does nothing on screen until `Cmd+Shift+R`.
 - **Rotated token.** `claude mcp add` errors if the name exists, so the
   installer will report "already registered" with the old header. Remove first:
   `claude mcp remove context7 -s user`, then re-run.
-- **Ghostty "theme not found".** Themes are rex's. If `~/.config/ghostty/themes`
-  is a dangling symlink into this repo (left by an older version), re-run the
-  installer: it removes it.
-- **Ghostty ignores the config entirely.** A stale plain `config` (no
-  extension) in Application Support wins over `config.ghostty`. The installer
-  moves it to `config.backup.<ts>`; check that dir if it came back.
 - **`claude --api` says the env file is missing.** Step 4 above. The path can be
   overridden with `CLAUDE_API_ENV_FILE` for a second gateway.
 - **`git commit` fails with "1Password: Could not connect to socket".** The
   1Password app is not running (the browser helper alone is not enough):
   `open -a 1Password`.
-- **`gh-stack: skipped`.** No `gh` or no `npx` on PATH. Both are optional; the
-  installer says which one and how to get it.
-- **`codebase-memory` skill vanished after deleting `~/.claude`.** Re-run the
-  installer; `codebase-memory-mcp install -y` runs unguarded on purpose and
-  rebuilds the MCP server and the skill. Its hooks are stripped again right
-  after, on purpose — their absence is not a failed install.
 
 ## Undo
 
 Every file the installer replaced is beside its symlink as
 `<file>.backup.<ts>`. Remove the symlink, move the backup back. Homebrew
-packages stay; nothing here uninstalls.
+packages stay.

@@ -89,13 +89,13 @@ bindkey -e
 # the whole path as a single word. ⌘←/⌘→ still go to start/end of the
 # line (macOS convention, left untouched).
 WORDCHARS='*?_-.[]~=&;!#$%^(){}<>'
-bindkey '^[[1;3D' backward-word    # ⌥← (escape that Ghostty emits with macos-option-as-alt)
+bindkey '^[[1;3D' backward-word    # ⌥← (escape the terminal emits with Option as Alt)
 bindkey '^[[1;3C' forward-word     # ⌥→
 
-# Alt+e — opens the command you're typing in $EDITOR (nvim). For a long,
+# Alt+e — opens the command you're typing in $EDITOR (vim). For a long,
 # tangled one-liner: you edit it with vim's full modal editing, save+quit
-# and it runs. Requires macos-option-as-alt in Ghostty (already on) so
-# that left ⌥ emits ^[.
+# and it runs. Requires the terminal to send ⌥ as Alt, so that it
+# emits ^[.
 autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey '^[e' edit-command-line
@@ -103,7 +103,7 @@ bindkey '^[e' edit-command-line
 # Smart Ctrl+Z — with an empty prompt it does `fg` (back to the suspended
 # job); with half-written text it pushes it onto the stack so you can get
 # it back later. Turns Ctrl+Z into a one-finger toggle between shell and
-# nvim/lazygit: you suspend with ^Z, and ^Z again brings you back.
+# vim/lazygit: you suspend with ^Z, and ^Z again brings you back.
 fancy-ctrl-z() {
   if [[ $#BUFFER -eq 0 ]]; then
     BUFFER=' fg'
@@ -410,7 +410,7 @@ _prompt_pwd() {
 #   1. A branch name can contain `$(…)`, which PROMPT_SUBST would run if it
 #      were part of the PROMPT text. A parameter's value is not expanded a
 #      second time; only its `%` escapes are, hence the `%%` below.
-#   2. Ghostty's shell integration wraps PROMPT in OSC 133 marks at its own
+#   2. A terminal's shell integration wraps PROMPT in OSC 133 marks at its own
 #      precmd, and they last only while PROMPT stays the string it marked.
 #      An async redraw that reassigned PROMPT would drop the marks
 #      jump-to-prompt relies on; one that changes a variable keeps them.
@@ -465,9 +465,9 @@ PROMPT=$_prompt_ps1
 # ─── transient prompt ─────────────────────────────────────────
 # The moment a line is accepted, line-finish swaps PROMPT for the bare
 # `❯` and redraws it in place; the next precmd puts the
-# full one back, before Ghostty's precmd marks it. Hooked through
+# full one back, before the terminal integration's precmd marks it. Hooked through
 # add-zle-hook-widget rather than by defining zle-line-finish, so the
-# other hooks on that widget (Ghostty's integration adds one) survive.
+# other hooks on that widget (a terminal integration may add one) survive.
 _prompt_collapse() {
   PROMPT='%(?.%F{5}.%F{1})❯%f '
   zle reset-prompt
@@ -481,29 +481,18 @@ add-zsh-hook precmd _prompt_expand
 # ─── window title + cwd reporting ─────────────────────────────
 # Two things on every prompt, both via precmd:
 #
-# 1. Title (OSC 2): without this Ghostty's title stays stuck on the
+# 1. Title (OSC 2): without this the window title stays stuck on the
 #    login cwd. %~ = path with ~ abbreviated.
 #
-# 2. cwd (OSC 7): tells Ghostty which dir you're in so that Cmd+T
-#    inherits the directory.
+# 2. cwd (OSC 7): tells the terminal which dir you're in so that
+#    Cmd+T inherits the directory.
 #
 # add-zsh-hook is already autoloaded by the prompt section above.
 #
-# Ghostty's own shell integration already does both (cwd always, the title
-# with the `title` feature, which config.ghostty enables) and runs its precmd
-# last, so there these hooks would be duplicates whose output gets overwritten.
-# They stay for every other terminal, and for a shell Ghostty did not inject
-# into — a nested `zsh`, tmux, `exec zsh` (refresh) — which is why the test is
-# "is the integration loaded in THIS shell", not $GHOSTTY_RESOURCES_DIR: that
-# is inherited by all of those, the integration is not. At this point its
-# precmd is still `_ghostty_deferred_init`; `_ghostty_precmd` covers a re-source.
-# Both are Ghostty-internal names: if they ever change, this degrades to the
-# harmless duplicates, never to no title/cwd at all.
-_zshrc_in_ghostty() { (( $+functions[_ghostty_deferred_init] || $+functions[_ghostty_precmd] )) }
-
+# A terminal whose own shell integration also does this just gets the same
+# title and cwd twice, which is harmless.
 _set_title() { print -Pn "\e]2;%~\a" }
-_zshrc_in_ghostty && [[ $GHOSTTY_SHELL_FEATURES == *title* ]] \
-  || add-zsh-hook precmd _set_title
+add-zsh-hook precmd _set_title
 
 # OSC 7 carries a file:// URL, so the path is percent-encoded: a raw space, `#`
 # or `%` in $PWD makes the URL mean a different path (or none). LC_ALL=C makes
@@ -514,8 +503,7 @@ _report_cwd() {
   printf '\e]7;file://%s%s\e\\' "$HOST" \
     "${PWD//(#m)[^A-Za-z0-9\/._~-]/%${(l:2::0:)$(( [##16] #MATCH ))}}"
 }
-_zshrc_in_ghostty || add-zsh-hook precmd _report_cwd
-unfunction _zshrc_in_ghostty
+add-zsh-hook precmd _report_cwd
 
 # ─── local overrides (not versioned) ──────────────────────────
 # ~/.zshrc.local for per-machine aliases / functions / overrides.

@@ -86,66 +86,29 @@ for _rtk_dir in "${_rtk_dirs[@]}"; do
 done
 unset _rtk_dirs _rtk_dir
 
-# ─── codebase-memory-mcp (code graph MCP server) ──────────────
-# Indexes the codebase into a persistent graph — 14 tools (search_graph,
-# trace_path, get_architecture...), 158 languages via tree-sitter. No Homebrew
-# formula, so it goes through the project's official install.sh on both
-# platforms. Variant WITHOUT --ui (headless, the installer's own default): the
-# consumer is the agent via MCP tools, not a human browsing the 3D graph on
-# localhost:9749 — that way it does not open an extra local HTTP port.
-# Doc: https://github.com/DeusData/codebase-memory-mcp
-#
-# The binary weighs ~260MB: we only download it if it is missing.
-if ! command -v codebase-memory-mcp >/dev/null 2>&1; then
-  echo ""
-  echo "→ Installing codebase-memory-mcp"
-  curl -fsSL https://raw.githubusercontent.com/DeusData/codebase-memory-mcp/main/install.sh | bash \
-    || echo "⚠️  codebase-memory-mcp install failed"
-fi
-
-# `install -y` runs ALWAYS — with no guard, and that is load-bearing. It is the
-# command that writes ALL the state into ~/.claude/: MCP server + hooks
-# (PreToolUse on Grep/Glob, SessionStart, SubagentStart) for every detected
-# agent, and the `codebase-memory` skill in ~/.claude/skills/. If it lives under
-# the binary's guard (that is, implicitly inside the curl above), a ~/.claude
-# deleted by hand is NEVER rebuilt: the binary is still in PATH → guard false →
-# zero re-registration, and ./install.sh appears to run fine. The state of the
-# binary and the state of ~/.claude are independent. If the `codebase-memory`
-# skill goes missing after an install.sh, check this has not moved inside the
-# `if`.
-# It is idempotent (verified with --dry-run: it detects the existing config and
-# does not duplicate it).
+# ─── codebase-memory-mcp: retired, and uninstalled ───────────
+# The code graph MCP server. Same shape as rtk above: its own uninstall first,
+# while the binary is there (MCP entry, hooks and skill, in every agent it
+# detected), then what does not need it. The index cache goes too: it is only
+# ever read by the binary. TEMPORARY: delete once every machine has run this
+# version.
 if command -v codebase-memory-mcp >/dev/null 2>&1; then
-  codebase-memory-mcp install -y >/dev/null 2>&1 \
-    && echo "✓ codebase-memory-mcp: MCP server + skill registered" \
-    || echo "⚠️  codebase-memory-mcp install -y failed"
-  # auto_index: cheap and idempotent, forced on every run so new projects index
-  # themselves on connect. The `||` is not optional: this file is sourced under
-  # the installer's `set -e`, so a bare failing command here would abort every
-  # step after install_claude.
-  codebase-memory-mcp config set auto_index true >/dev/null 2>&1 \
-    && echo "✓ codebase-memory-mcp: auto_index=true" \
-    || echo "⚠️  codebase-memory-mcp config set auto_index failed"
+  if codebase-memory-mcp uninstall -y >/dev/null 2>&1 </dev/null; then
+    echo "✓ codebase-memory-mcp: its own uninstall ran (MCP server, hooks, skill)"
+  else
+    echo "⚠️  codebase-memory-mcp uninstall failed — the cleanup below still runs"
+  fi
 fi
-
-# ── convergent cleanup: the hooks `install -y` registers ──
-# `install -y` also writes three Claude Code hooks, and 0.9.0 has no way to opt
-# out (no install flag, no config key), so they are stripped after every run:
-#  - SessionStart (startup/resume/clear/compact) + SubagentStart print a fixed
-#    "ALWAYS use codebase-memory-mcp FIRST" protocol into every context. The MCP
-#    tools and the `codebase-memory` skill already announce themselves; which one
-#    to reach for is the user's call, not a standing order.
-#  - PreToolUse on `Grep|Glob` augments those tools' results, and never fires in
-#    a session that has no Grep/Glob tool.
-# Matched on the script path, not on event or matcher: those arrays are shared
-# (no-bash-edits', anything added by hand). Must stay AFTER `install -y`, which
-# re-adds all three on every run.
-#
+if command -v claude >/dev/null 2>&1 && claude mcp get codebase-memory-mcp >/dev/null 2>&1 </dev/null; then
+  if claude mcp remove codebase-memory-mcp -s user >/dev/null 2>&1 </dev/null; then
+    echo "✓ codebase-memory-mcp: MCP server unregistered"
+  else
+    echo "⚠️  could not unregister it — by hand: claude mcp remove codebase-memory-mcp"
+  fi
+fi
 # Not `_settings_strip_hooks`: that one drops a whole entry when ANY of its
-# commands matches, this drops the matching commands and keeps whatever else
-# shares their entry. `$SETTINGS` and `_settings_apply` come from settings.sh,
-# sourced first; when it bailed out for lack of jq, the `jq -e` guard fails too
-# and this is skipped.
+# commands matches, this keeps whatever else shares the entry. Without jq the
+# guard fails and this is a no-op.
 if [[ -f "${SETTINGS:-}" ]] && jq -e '[.hooks[]?[]?.hooks[]?.command // "" | select(contains("hooks/cbm-"))] | length > 0' \
      "$SETTINGS" >/dev/null 2>&1; then
   _settings_apply '.hooks |= (map_values(map(.hooks |= map(select((.command // "") | contains("hooks/cbm-") | not)))
@@ -155,6 +118,39 @@ if [[ -f "${SETTINGS:-}" ]] && jq -e '[.hooks[]?[]?.hooks[]?.command // "" | sel
     "could not strip the codebase-memory-mcp hooks — settings.json left untouched"
 fi
 rm -f "$HOME"/.claude/hooks/cbm-*
+for _cbm_left in "$HOME/.local/bin/codebase-memory-mcp" \
+                 "$HOME/.claude/skills/codebase-memory" \
+                 "${CBM_CACHE_DIR:-$HOME/.cache/codebase-memory-mcp}"; do
+  if [[ -e "$_cbm_left" || -L "$_cbm_left" ]]; then
+    rm -rf "$_cbm_left"
+    echo "✓ codebase-memory-mcp: removed $_cbm_left"
+  fi
+done
+unset _cbm_left
+hash -r
+if command -v codebase-memory-mcp >/dev/null 2>&1; then
+  echo "⚠️  codebase-memory-mcp is still on PATH at $(command -v codebase-memory-mcp) — not installed by this repo, remove it by hand"
+fi
+
+# ─── gh-stack: retired, and uninstalled ───────────────────────
+# The `gh` extension for stacked PRs and its skill. `skills remove` first, so
+# the CLI's global lock forgets it too; the `rm` covers a machine without npx.
+# TEMPORARY: delete once every machine has run this version.
+if command -v gh >/dev/null 2>&1 \
+   && gh extension list 2>/dev/null </dev/null | grep 'github/gh-stack' >/dev/null; then
+  if gh extension remove stack >/dev/null 2>&1 </dev/null; then
+    echo "✓ gh-stack: extension removed"
+  else
+    echo "⚠️  gh extension remove stack failed — run it by hand"
+  fi
+fi
+if [[ -e "$HOME/.claude/skills/gh-stack" || -L "$HOME/.claude/skills/gh-stack" ]]; then
+  if command -v npx >/dev/null 2>&1; then
+    npx -y skills@latest remove gh-stack -g -y >/dev/null 2>&1 </dev/null || true
+  fi
+  rm -rf "$HOME/.claude/skills/gh-stack"
+  echo "✓ gh-stack: skill removed"
+fi
 
 # ─── context7 (up-to-date library docs MCP) ───────────────────
 # Hosted HTTP server — nothing to install, no binary, no local port: we only
@@ -196,84 +192,4 @@ if command -v claude >/dev/null 2>&1 && [[ -n "${CONTEXT7_API_KEY:-}" ]]; then
   fi
 elif [[ -z "${CONTEXT7_API_KEY:-}" ]]; then
   echo "→ context7: skipped (no CONTEXT7_API_KEY — add it to ~/.zshenv.local)"
-fi
-
-# ─── gh-stack skill (stacked PRs) ─────────────────────────────
-# Mechanism 2 with a twist: the external tool here is not a binary we install but
-# `npx skills` (skills.sh / vercel-labs), which resolves the skill from a repo and
-# writes it into ~/.claude/skills/ — same contract, it owns the file layout.
-#
-# The skill lives INSIDE github/gh-stack (skills/gh-stack/, + references/): it
-# teaches the agent the stacked model and the `gh stack` commands. The extension
-# itself is a separate install — `bootstrap_gh_stack` in scripts/lib.sh. Skill
-# without extension is useless, so keep both or drop both.
-#
-# Every flag is load-bearing:
-#   -g              global (~/.claude/skills) — a workflow tool for every repo,
-#                   not a skill of the project the installer happens to run in
-#                   (the CLI's default scope is the CURRENT project: the same
-#                   `--scope user` trap as the MCP registrations above)
-#   -a claude-code  only Claude Code; without it the CLI prompts per detected agent
-#   -s gh-stack     the repo ships one skill, but naming it skips the picker
-#   -y + npx -y     no prompts, and `</dev/null` on top: an installer that blocks
-#                   on invisible stdin is the footgun documented at the top
-#
-# Idempotence is OURS (the CLI re-downloads and re-copies on every `add`), so this
-# guards on the destination dir. That also means it never updates: for that,
-# `npx skills update gh-stack -g`.
-if ! command -v npx >/dev/null 2>&1; then
-  # An explicit skip, not a silent one: node is not in any of our package lists,
-  # so on a fresh Linux box this is the common path and a mute installer would
-  # look like it installed the skill.
-  echo "→ gh-stack skill: skipped (no npx — install Node.js and re-run)"
-elif [[ ! -e "$HOME/.claude/skills/gh-stack" ]]; then
-  echo ""
-  echo "→ Installing the gh-stack skill (npx skills)"
-  if npx -y skills@latest add https://github.com/github/gh-stack \
-       -s gh-stack -a claude-code -g -y >/dev/null 2>&1 </dev/null; then
-    echo "✓ gh-stack skill installed (~/.claude/skills/gh-stack)"
-  else
-    echo "⚠️  gh-stack skill failed — by hand: npx skills add https://github.com/github/gh-stack -s gh-stack -a claude-code -g -y"
-  fi
-fi
-
-# ── convergent cleanup: the line the binary puts in ~/.zshrc ──
-# The binary (src/cli/cli.c, cbm_detect_shell_rc) does its own
-# fopen(~/.zshrc, "a") and appends `export PATH=...` if it does not find an exact
-# TEXTUAL match. Our PATH lives in zsh/path.zsh with `$HOME` (not the expanded
-# absolute path), so that naive check never recognizes it and it always re-adds
-# its line, with THIS machine's path hardcoded. Since ~/.zshrc is a symlink into
-# the repo, that dirties the VERSIONED file — and since `install -y` runs on
-# every run, it comes back every time. It goes AFTER the install -y: the other
-# way around, the binary would dirty the file again and `git status` would be
-# dirty after every run.
-#
-# Two details that are NOT cosmetic (both break silently):
-#  - The binary writes THREE lines: a BLANK one, the marker, and the export. A
-#    `skip = 2` from the marker leaves the blank one orphaned, a `+` in the
-#    diff. The awk defers the blanks (pending) and drops them if what
-#    follows is the marker.
-#  - It writes with `cat >`, NEVER with `mv`: ~/.zshrc is a SYMLINK into the repo.
-#    `mv` replaces the symlink with a regular file (it breaks the dotfile AND
-#    leaves the dirty line intact in the repo — you wrote next to it, not into
-#    it). The redirection follows the symlink and cleans the real file. That is
-#    the difference with settings.sh, where mktemp + mv IS correct because
-#    settings.json is a real file.
-ZSHRC="$HOME/.zshrc"
-if [[ -f "$ZSHRC" ]] && grep -qF "# Added by codebase-memory-mcp install" "$ZSHRC"; then
-  ZSHRC_TMP="$(mktemp)"
-  if awk '
-    /^# Added by codebase-memory-mcp install$/ { skip = 2; pending = 0; next }
-    skip > 0 { skip--; next }
-    /^$/ { pending++; next }
-    { while (pending-- > 0) print ""; pending = 0; print }
-    END { while (pending-- > 0) print "" }
-  ' "$ZSHRC" > "$ZSHRC_TMP"; then
-    cat "$ZSHRC_TMP" > "$ZSHRC"
-    rm -f "$ZSHRC_TMP"
-    echo "✓ PATH line that codebase-memory-mcp added to .zshrc cleaned up (already covered by .zshenv)"
-  else
-    rm -f "$ZSHRC_TMP"
-    echo "⚠️  could not clean .zshrc — check by hand"
-  fi
 fi

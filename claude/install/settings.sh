@@ -72,7 +72,7 @@ for _theme in "$HOME"/.claude/themes/*.json; do
 done
 unset _theme
 
-# ~/.claude/hooks/ is a real per-machine dir (codebase-memory-mcp writes its own
+# ~/.claude/hooks/ is a real per-machine dir (other tools write their own
 # hooks there), so this is a per-ITEM link, never the parent dir.
 link "$DOTFILES/claude/hooks/no-bash-edits.py" "$HOME/.claude/hooks/no-bash-edits.py"
 
@@ -149,7 +149,7 @@ _settings_set_if_absent() {
 # $1 = event, $2 = matcher, $3 = command, $4 = regex that recognises our own
 # entry, $5 = name for the messages. Guarded on $4 appearing in ANY string of
 # the file rather than on a jq path: the per-event arrays are shared with other
-# tools (codebase-memory-mcp, plugins), so a path guard would be satisfied by
+# tools (plugins, self-registering binaries), so a path guard would be satisfied by
 # somebody else's hook, and an exact-command match would duplicate an entry
 # whose command was edited by hand. The why per hook is at each call.
 _settings_add_hook() {
@@ -374,11 +374,9 @@ _settings_set_if_absent '.autoContinueAtUsageLimit' \
 # ghostty | notifications_disabled (from the CLI's own schema — a value outside
 # it is accepted by the file and then ignored at runtime, so don't guess).
 #
-# `terminal_bell` and NOT `ghostty`, even though ghostty is the terminal on the
-# mac: this file is sourced by install-linux.sh too, where Ghostty is not part
-# of the portable subset, and a hardcoded `ghostty` there would resolve to
-# nothing with no error. The bell is the one channel every terminal here has,
-# and on the mac it lands in Ghostty's own `bell-features` handling anyway.
+# `terminal_bell` and not a terminal-specific value: this file runs on every
+# machine, and one naming a terminal that is not there resolves to nothing with
+# no error. The bell is the one channel every terminal has.
 #
 # `auto` (the default) would be the obvious third option, but it detects the
 # terminal from the environment, and the explicit value does not depend on

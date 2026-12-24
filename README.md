@@ -4,7 +4,7 @@
 
 <h1 align="center">dotfiles</h1>
 
-Personal config for macOS — Ghostty terminal, zsh, Neovim, lazygit, Claude Code — with a portable subset for Linux/WSL2 and a narrow Windows entry point.
+Personal config for macOS — zsh, lazygit, Claude Code — with a portable subset for Linux/WSL2 and a narrow Windows entry point.
 
 The design rationale (what is versioned vs. per-machine, and why every non-obvious line is the way it is) lives in [`CLAUDE.md`](CLAUDE.md). This README is the map.
 
@@ -17,17 +17,15 @@ The design rationale (what is versioned vs. per-machine, and why every non-obvio
 | `zsh/path.zsh` | The PATH, sourced by `.zshenv` and again by `.zprofile` |
 | `zsh/.zprofile` | Login shells only: re-applies `path.zsh` after macOS's `path_helper` has reordered PATH |
 | `zsh/functions.zsh` | Shell functions, incl. `claude --api` / `code --api` (run through the API gateway, see below) |
-| `ghostty/` | Ghostty config (`config.ghostty`), the seed of the per-machine `config.local` (`config.local.default`, the font) + `shaders/` |
-| `nvim/` | Neovim config — lazy.nvim, modular `lua/plugins/*` (one file per plugin). Cheatsheet: `nvim/CHEATSHEET.md` |
 | `lazygit/config.yml` | lazygit settings + custom commands |
 | `mouser/config.json` | [Mouser](https://github.com/TomBadash/Mouser) button mappings (macOS only; → `~/Library/Application Support/Mouser/`) |
 | `git/.gitignore_global` | Global gitignore — macOS noise, editor files, build dirs, **and AI-agent scratch** (`.claude/`, `.cursor/`, `.aider*`, …), excluded in every repo |
 | `scripts/` | `claude-api-env` (runs a command with the gateway env), `claude-wt` (picks a git worktree and runs Claude Code in it, or deletes it), `lib.sh` (shared by both bash installers). All but `lib.sh` are symlinked onto `~/.local/bin` |
 | `claude/` | User-level Claude Code pieces — `CLAUDE.md` (→ `~/.claude/CLAUDE.md`), `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (the default, edited from the chat with `/statusline`; starts as craftzdog's tmux pills), `hooks/` (the `PreToolUse` hook that sends file edits to Edit/Write instead of the shell), and `install/` (everything the installers do to `~/.claude/`, see its README) |
 | `install.sh` | macOS entry point — symlinks + Homebrew deps + Claude Code setup |
-| `install-linux.sh` | Ubuntu/Debian/WSL2 — same symlinks minus Ghostty; apt + GitHub release binaries |
+| `install-linux.sh` | Ubuntu/Debian/WSL2 — same symlinks minus Mouser; apt + GitHub release binaries |
 | `install-windows.ps1` | Native Windows — Claude Code pieces, Nerd Fonts and the Windows Terminal font/keybindings only |
-| `.github/workflows/lint.yml` | CI: shellcheck + `bash -n` / `zsh -n`, Lua, JSON and Python syntax, PowerShell parse + PSScriptAnalyzer, and a check that the hand-synced pair `settings.sh` ↔ `install-windows.ps1` agrees. Static only — nothing installs |
+| `.github/workflows/lint.yml` | CI: shellcheck + `bash -n` / `zsh -n`, JSON and Python syntax, PowerShell parse + PSScriptAnalyzer, and a check that the hand-synced pair `settings.sh` ↔ `install-windows.ps1` agrees. Static only — nothing installs |
 | `runbook/` | Step-by-step bring-up per OS (`macos.md`, `linux-wsl2.md`, `windows.md`): prerequisites, order of operations, verify, troubleshooting, undo |
 
 ## Setup on a new machine
@@ -50,11 +48,10 @@ cd ~/dotfiles
 
 `install.sh` is idempotent — re-run it after every `git pull`. It backs up anything it would overwrite as `<file>.backup.<timestamp>` and then:
 
-1. **Symlinks** `.zshrc`, `.zshenv`, `.zprofile`, `.gitignore_global`, ghostty (config, shaders), nvim, lazygit, Mouser's `config.json`, `~/.local/bin/{claude-api-env,claude-wt}`, and the Claude pieces (`~/.claude/CLAUDE.md`, `statusline-command.sh`, `statusline.sh`, `hooks/no-bash-edits.py`).
-2. **Installs missing Homebrew deps.** The list is `REQUIRED_FORMULAE` / `REQUIRED_CASKS` in `install.sh`: the zsh plugins, the CLI tools `.zshrc` leans on, `neovim`, `lazygit`, `jq` (step 3 needs it); casks `ghostty`, `1password-cli` and the fonts `ghostty/config.local.default` names.
-3. **Configures Claude Code** — additive, nothing you set by hand on that machine is clobbered; the one list that converges is `permissions.ask`/`deny`, where the repo's rules are unioned into whatever the machine has. Split by who writes `~/.claude/settings.json` (`claude/install/README.md`): our `jq` merges (statusline, base permissions, no attribution trailer, the `no-bash-edits` `PreToolUse` hook; no `env` vars, and the ones earlier versions wrote are taken back off), the external binaries' own setup ([`codebase-memory-mcp`](https://github.com/DeusData/codebase-memory-mcp), the `context7` MCP endpoint, the `gh-stack` skill), and the plugin CLI (currently nothing). It also uninstalls [`rtk`](https://github.com/rtk-ai/rtk), which earlier versions installed: its hook in `settings.json`, the binary, its config and data dirs. And it takes off the retired `logbook` plugin: its links in `~/.claude/` and `~/.gemini/` and its `PostToolUse` hook.
-4. Installs the `gh-stack` extension for `gh`, and [Mouser](https://github.com/TomBadash/Mouser) from its latest GitHub release if `/Applications/Mouser.app` is missing (there is no cask). Removes what the retired tmux setup left behind: the `~/.config/tmux` link and the tmux-claude-hatch clone.
-5. Registers VS Code as the default app for `.ghostty` files (if VS Code is installed).
+1. **Symlinks** `.zshrc`, `.zshenv`, `.zprofile`, `.gitignore_global`, lazygit, Mouser's `config.json`, `~/.local/bin/{claude-api-env,claude-wt}`, and the Claude pieces (`~/.claude/CLAUDE.md`, `statusline-command.sh`, `statusline.sh`, `hooks/no-bash-edits.py`).
+2. **Installs missing Homebrew deps.** The list is `REQUIRED_FORMULAE` / `REQUIRED_CASKS` in `install.sh`: the zsh plugins, the CLI tools `.zshrc` leans on, `lazygit`, `jq` (step 3 needs it); casks `1password-cli` and the terminal fonts.
+3. **Configures Claude Code** — additive, nothing you set by hand on that machine is clobbered; the one list that converges is `permissions.ask`/`deny`, where the repo's rules are unioned into whatever the machine has. Split by who writes `~/.claude/settings.json` (`claude/install/README.md`): our `jq` merges (statusline, base permissions, no attribution trailer, the `no-bash-edits` `PreToolUse` hook; no `env` vars, and the ones earlier versions wrote are taken back off), the `context7` MCP endpoint, and the plugin CLI (currently nothing). It also uninstalls [`rtk`](https://github.com/rtk-ai/rtk), which earlier versions installed: its hook in `settings.json`, the binary, its config and data dirs. Same for [`codebase-memory-mcp`](https://github.com/DeusData/codebase-memory-mcp) (index cache included) and `gh-stack` (extension and skill). And it takes off the retired `logbook` plugin: its links in `~/.claude/` and `~/.gemini/` and its `PostToolUse` hook.
+4. Installs [Mouser](https://github.com/TomBadash/Mouser) from its latest GitHub release if `/Applications/Mouser.app` is missing (there is no cask). Removes what the retired tmux setup left behind: the `~/.config/tmux` link and the tmux-claude-hatch clone. The links of the retired Ghostty and Neovim configs go too; the apps stay installed.
 
 Then `exec zsh`.
 
@@ -69,14 +66,12 @@ After a `git pull`, files are already current through the symlinks, **but runnin
 | Changed | How to apply |
 |---|---|
 | `zsh/*` | `exec zsh` in every open terminal |
-| `ghostty/*` | `Cmd+Shift+R` (*Reload Configuration*). **New `keybind`s need a full quit + relaunch** |
-| `nvim/*` | Restart nvim (`:Lazy reload <plugin>` for a single plugin) |
 | `lazygit/*` | Reopen lazygit |
 | `install*.sh`, `claude/install/*` | Re-run `./install.sh` |
 
 ## Themes
 
-None here. Colours are handled by rex, outside this repo; nothing versioned selects a theme. What needs a colour (the zsh prompt, the status line, `claude-wt`, bat, fzf, lualine/incline/bufferline in nvim) reads it from the terminal's ANSI slots or the active nvim colorscheme, so it follows whatever rex applies.
+None here. Colours are handled by rex, outside this repo; nothing versioned selects a theme. What needs a colour (the zsh prompt, the status line, `claude-wt`, bat, fzf) reads it from the terminal's ANSI slots, so it follows whatever rex applies.
 
 ## Claude Code through an API gateway
 
@@ -92,7 +87,6 @@ The env file holds a credential: per-machine, `chmod 600`, never versioned, and 
 
 - **`~/.gitconfig.local`** — git identity (`user.name`, `user.email`, signing key). Your `~/.gitconfig` includes it via `[include]` at the end, so it wins.
 - **`~/.zshrc.local`** — aliases/functions for this machine only; sourced last by `.zshrc`.
-- **`~/.config/ghostty/config.local`** — Ghostty keys for this machine only: the font (family, styles, axes, features) and `font-size`. Included by `config.ghostty`, so it wins. `install.sh` seeds it from `ghostty/config.local.default` (Recursive) when it is missing and never overwrites it; without `font-size` Ghostty uses 13.
 - **`~/.zprofile.local`** — login-shell setup for this machine only (e.g. OrbStack's init line); sourced last by `.zprofile`, so a PATH entry prepended here is the one that beats the system dirs in a login shell.
 - **`~/.zshenv.local`** — secrets (API keys, DB passwords), sourced last by `.zshenv`:
 

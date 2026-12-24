@@ -3,7 +3,7 @@
 # Full docs: https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md
 
 gui:
-  # Mouse off: Ghostty's selection interferes with lazygit's clicks.
+  # Mouse off: the terminal's selection interferes with lazygit's clicks.
   mouseEvents: false
   # showFileTree: shows the change organized as a tree (default true).
   showFileTree: true
@@ -26,8 +26,7 @@ gui:
   switchTabsWithPanelJumpKeys: true
   # ↑N ↓M against the base branch in the branches panel.
   showDivergenceFromBaseBranch: arrowAndNumber
-  # Nerd Font icons for files/branches/commits. With `configure = false` snacks
-  # writes no config of its own, so the nvim float reads this line too.
+  # Nerd Font icons for files/branches/commits.
   nerdFontsVersion: "3"
 git:
   # No `pull.mode` here: lazygit honours git's own `pull.rebase` and rejects the
@@ -47,13 +46,7 @@ git:
 os:
   # `e` on a file. Without this lazygit guesses the editor from
   # `git config core.editor` (per-machine, and it can be anything), so state it.
-  # Safe for both entry points although only one of them is nvim: the preset's
-  # template guards on $NVIM itself —
-  #   [ -z "$NVIM" ] && (nvim -- file) || (nvim --server "$NVIM" --remote-tab file)
-  # so a lazygit run in the terminal opens a plain nvim and the snacks float
-  # hands the file to the nvim that launched it instead of nesting a second
-  # one. `suspend` is likewise decided at runtime from $NVIM.
-  editPreset: nvim-remote
+  editPreset: vim
 # ─── custom commands ──────────────────────────────────────────
 # `?` inside lazygit shows ALL the available shortcuts.
 # No custom `A` for "amend HEAD, keep the message": the files panel's built-in
