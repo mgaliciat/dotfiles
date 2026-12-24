@@ -10,8 +10,8 @@
 #     outputStyle, fallbackModel, autoContinueAtUsageLimit,
 #     preferredNotifChannel, the PowerShell-tool and experimental-feature env
 #     vars in settings.json (CI checks this list against settings.sh)
-#   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #     (equivalent to the jq blocks in install.sh/install-linux.sh, native JSON here)
+#   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
 #   - codebase-memory-mcp — the `-ui-` release asset, NOT the official
 #     install.ps1 (which hardcodes the headless build; see that block)
@@ -212,8 +212,8 @@ $HooksDir = Join-Path $ClaudeDir "hooks"
 New-Item -ItemType Directory -Path $HooksDir -Force | Out-Null
 
 # Convergent cleanup of the retired logbook plugin, twin of the block in
-# settings.sh. plugins\logbook is gone from the repo (the vault app serves its
-# skills through its own MCP now), so the links an earlier run made into
+# settings.sh. plugins\logbook is gone from the repo (the project is
+# deprecated), so the links an earlier run made into
 # ~/.claude/skills/, Antigravity's ~/.gemini/config/plugins/ and ~/.claude/hooks/
 # dangle. Only a link whose target is inside this repo goes; .Delete(), not
 # Remove-Item, which recurses into a directory symlink's target. The hook entry
@@ -874,11 +874,6 @@ if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KE
 } elseif (-not $env:CONTEXT7_API_KEY) {
     Write-Host "i   context7: skipped (no CONTEXT7_API_KEY env var -- setx CONTEXT7_API_KEY <key>)"
 }
-
-# ─── the vault's MCP: not registered here (twin of binaries.sh) ───
-# The vault app's MCP server (which also serves its skills) points at one vault,
-# personal or work: a per-machine choice with its own Access token. It is
-# registered by hand with the one-line command kept in that vault's 1Password item.
 
 # No plugins installed right now. Install-ClaudePlugin stays for the next one --
 # same reasoning as the bash side (claude/install/plugins.sh).

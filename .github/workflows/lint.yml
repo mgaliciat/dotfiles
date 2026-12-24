@@ -1,6 +1,6 @@
 # Static checks only — nothing here installs the dotfiles or needs a Mac.
 # Everything that runs is a syntax/lint pass over the files a `git pull`
-# delivers, a few text comparisons between files that are kept in sync by hand,
+# delivers, one text comparison between files that are kept in sync by hand,
 # and one smoke test for a hook that fails silently by design, so a typo in an
 # installer or a zsh file is caught before it lands on the other machines.
 # Runtime validation is running the installer

@@ -29,9 +29,9 @@ machine still on exactly 60 — this file's old default, so never a hand-picked 
 older version, naming one of the repo's removed themes, is deleted once). It also symlinks the versioned pieces of `claude/` —
 `statusline-command.sh` (the default `statusLine` on a fresh machine, and the file `/statusline` edits from the chat, so its changes land in the repo) and `statusline.sh`, the user-level `CLAUDE.md` and `hooks/no-bash-edits.py`, one `link` per item and never the parent dir.
 
-The two hooks are the entries here that cannot use the `_settings_set_if_absent` helper:
-`.hooks.PostToolUse` and `.hooks.PreToolUse` are arrays shared with other tools
-(codebase-memory-mcp's entries among them), so each guard deep-scans for our own
+The hook is the one entry here that cannot use the `_settings_set_if_absent` helper:
+`.hooks.PreToolUse` is an array shared with other tools
+(codebase-memory-mcp's entries among them), so its guard deep-scans for our own
 command string instead of testing a `jq` path. Guarding on the path would either be satisfied by
 somebody else's hook — ours never landing — or append a duplicate on every run.
 

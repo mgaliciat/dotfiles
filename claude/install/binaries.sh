@@ -198,11 +198,6 @@ elif [[ -z "${CONTEXT7_API_KEY:-}" ]]; then
   echo "→ context7: skipped (no CONTEXT7_API_KEY — add it to ~/.zshenv.local)"
 fi
 
-# ─── the vault's MCP: not registered here ─────────────────────
-# The vault app's MCP server (which also serves its skills) points at one vault,
-# personal or work: a per-machine choice with its own Access token. It is
-# registered by hand with the one-line command kept in that vault's 1Password item.
-
 # ─── gh-stack skill (stacked PRs) ─────────────────────────────
 # Mechanism 2 with a twist: the external tool here is not a binary we install but
 # `npx skills` (skills.sh / vercel-labs), which resolves the skill from a repo and

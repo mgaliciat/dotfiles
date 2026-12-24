@@ -26,7 +26,7 @@ link "$DOTFILES/claude/CLAUDE.md"     "$HOME/.claude/CLAUDE.md"
 
 # ── convergent cleanup: the logbook plugin ──
 # plugins/logbook (the vault skills, its post-commit hook, both manifests) is not
-# in the repo any more: the vault app serves its skills through its own MCP now.
+# in the repo any more: the project is deprecated.
 # The links earlier runs made point into this repo and dangle — a dangling skill
 # dir is one Claude Code tries to load and cannot — so they go. unlink_ours only
 # removes links into $DOTFILES, so a real per-machine dir by that name stays.

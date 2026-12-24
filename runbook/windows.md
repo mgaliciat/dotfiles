@@ -40,10 +40,6 @@ fallback for symlinks, and scoop refuses to run under it.
    setx CONTEXT7_API_KEY "…"
    ```
 
-   The vault app's MCP (`logbook-mcp`, which also serves its skills) is not
-   the installer's job: after step 2, run the Windows one-line command in the notes
-   of the vault's 1Password item. It needs `op` installed and signed in.
-
 2. Clone and run, in the new terminal:
 
    ```powershell
@@ -167,7 +163,7 @@ If a mac/Linux change looks missing here, that is where to look.
   file; re-run the installer to get the `-ui-` asset back.
 - **`i context7: skipped`.** The `setx` var is
   not visible in this terminal — it predates it. Open a new one, re-run.
-- **Rotated token.** For `logbook-mcp`: `claude mcp remove logbook-mcp -s user`, then run the command from the vault's 1Password item again. For `context7`: `claude mcp remove context7 -s user`, then re-run.
+- **Rotated token.** `claude mcp remove context7 -s user`, then re-run.
 - **A skill dir shows up twice or as `.backup`.** An old copy from a
   no-Developer-Mode run. Delete the `.backup.<ts>` directory under
   `~\.claude\skills\`; re-runs do not create new ones.

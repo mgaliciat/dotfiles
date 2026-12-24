@@ -42,10 +42,6 @@ Windows side, so also run [`windows.md`](windows.md) there.
    source ~/.zshenv.local
    ```
 
-   The vault app's MCP (`logbook-mcp`, which also serves its skills) is not
-   the installer's job: after the install, run the one-line command in the notes of
-   the vault's 1Password item. It needs `op` installed and signed in.
-
    This is bash at this point — `source` works the same.
 
 2. Clone and run:
