@@ -138,7 +138,7 @@ fi
 #  - PreToolUse on `Grep|Glob` augments those tools' results, and never fires in
 #    a session that has no Grep/Glob tool.
 # Matched on the script path, not on event or matcher: those arrays are shared
-# (the logbook plugin's, no-bash-edits'). Must stay AFTER `install -y`, which
+# (no-bash-edits', anything added by hand). Must stay AFTER `install -y`, which
 # re-adds all three on every run.
 #
 # Not `_settings_strip_hooks`: that one drops a whole entry when ANY of its
@@ -197,11 +197,6 @@ if command -v claude >/dev/null 2>&1 && [[ -n "${CONTEXT7_API_KEY:-}" ]]; then
 elif [[ -z "${CONTEXT7_API_KEY:-}" ]]; then
   echo "→ context7: skipped (no CONTEXT7_API_KEY — add it to ~/.zshenv.local)"
 fi
-
-# ─── the vault's MCP: not registered here ─────────────────────
-# The `logbook` skills write through a server named `logbook-mcp`, but which vault
-# that is (personal or work) is a per-machine choice with its own Access token. It is
-# registered by hand with the one-line command kept in that vault's 1Password item.
 
 # ─── gh-stack skill (stacked PRs) ─────────────────────────────
 # Mechanism 2 with a twist: the external tool here is not a binary we install but

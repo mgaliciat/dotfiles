@@ -42,10 +42,6 @@ per-machine files and the two silent guards.
    source ~/.zshenv.local
    ```
 
-   The vault's MCP (`logbook-mcp`, which the logbook skills write through) is not
-   the installer's job: after step 2, run the one-line command in the notes of the
-   vault's 1Password item. It needs `op` installed and signed in.
-
 2. Clone and run. Any path works (the scripts locate themselves); `~/dotfiles`
    is the convention the docs assume.
 
@@ -144,10 +140,9 @@ per-machine files and the two silent guards.
 
 ```bash
 readlink ~/.zshrc ~/.zprofile ~/.config/nvim ~/.local/bin/claude-api-env   # all into the repo
-readlink ~/.claude/CLAUDE.md ~/.claude/skills/logbook ~/.claude/hooks/logbook.sh
-readlink ~/.gemini/config/plugins/logbook                           # Antigravity: same plugin
-jq '.mcpServers | keys' ~/.gemini/config/mcp_config.json            # optional: only where an MCP was added to Antigravity by hand
-claude mcp list                                                     # context7, codebase-memory, and logbook-mcp once added by hand
+readlink ~/.claude/CLAUDE.md ~/.claude/hooks/no-bash-edits.py
+ls ~/.claude/skills/logbook 2>/dev/null                             # prints nothing: retired, the run unlinks it
+claude mcp list                                                     # context7, codebase-memory
 command -v rtk                                                      # prints nothing: retired, the run uninstalls it
 tgrep --version                                                     # brew formula; index/serve are per-repo, opt-in
 nvim --headless '+Lazy! sync' +qa                                   # first plugin install, non-interactive
@@ -169,7 +164,7 @@ file does nothing on screen until `Cmd+Shift+R`.
   re-run.
 - **Rotated token.** `claude mcp add` errors if the name exists, so the
   installer will report "already registered" with the old header. Remove first:
-  `claude mcp remove context7 -s user`, then re-run. `logbook-mcp` reads its token from 1Password on every connection, so rotating it there is enough.
+  `claude mcp remove context7 -s user`, then re-run.
 - **Ghostty "theme not found".** Themes are rex's. If `~/.config/ghostty/themes`
   is a dangling symlink into this repo (left by an older version), re-run the
   installer: it removes it.

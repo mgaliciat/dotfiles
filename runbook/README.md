@@ -42,9 +42,7 @@ environment variables set with `setx` (see `windows.md`).
 silently when their input is missing, and a second run is the only fix:
 
 1. **Install Claude Code first.** The `context7` registration is guarded on
-   `claude` being on PATH. No binary, no registration, no error. (The vault's
-   `logbook-mcp` is never the installers' job: its one-line command is in the
-   vault's 1Password item.)
+   `claude` being on PATH. No binary, no registration, no error.
 2. **Write the secrets first.** The same registrations are guarded on their env
    vars. A missing var prints a `→ skipped` line and moves on. On mac/Linux that
    means `~/.zshenv.local` exists *and* has been sourced in the shell that runs

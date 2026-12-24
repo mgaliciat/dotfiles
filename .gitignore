@@ -11,8 +11,7 @@
 # above.
 #
 # skills/ is per-machine (`learned`, `codebase-memory`, …) and nothing versioned
-# lives under claude/skills/: the `logbook` plugin is in plugins/ because it is
-# shared with Antigravity. The entry guards against a skill copied in by hand.
+# lives under claude/skills/. The entry guards against a skill copied in by hand.
 claude/settings.json
 claude/memory/
 claude/skills/

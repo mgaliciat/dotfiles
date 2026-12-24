@@ -20,12 +20,10 @@ pinned to SHAs) runs static checks only:
 - syntax: shellcheck + `bash -n` over every bash script, `zsh -n` over every file in
   `zsh/`, `luac5.1 -p` over every nvim lua file, `jq empty` over the JSON, the
   `claude/hooks/*.py` parsed against the 3.9 grammar (the Mac's `/usr/bin/python3`),
-  and the PowerShell parser plus PSScriptAnalyzer at Error severity over the four
+  and the PowerShell parser plus PSScriptAnalyzer at Error severity over the three
   `.ps1` files;
-- the pairs kept in sync by hand: every key `settings.sh` sets is mentioned in
-  `install-windows.ps1`, the two logbook manifests agree on name/version/description/
-  author, and `logbook.sh` and `logbook.ps1` hand the model the same reminder (the `.sh`
-  em dash folded to the `.ps1`'s ASCII `-`);
+- the pair kept in sync by hand: every key `settings.sh` sets is mentioned in
+  `install-windows.ps1`;
 - one smoke test, for `no-bash-edits.py`, which fails open by design.
 
 The nvim config is deliberately not loaded (it needs its plugins). Runtime validation is
@@ -40,7 +38,6 @@ running the installer.
 | `mouser/` | `config.json` for Mouser (mac only; no cask, `install.sh` pulls the release zip) |
 | `nvim/` | lazy.nvim, `lua/plugins/*` one file per plugin |
 | `claude/` | User-level Claude Code: `CLAUDE.md`, `statusline.{sh,ps1}`, `statusline-command.{sh,ps1}` (edited with `/statusline`), `hooks/`, `install/` |
-| `plugins/` | Plugins shared by Claude Code and Antigravity. `logbook/` carries two manifests (`.claude-plugin/plugin.json`, `plugin.json`), `skills/`, `rules/`, `hooks/` |
 | `scripts/` | `lib.sh` (shared by both bash installers), `claude-api-env`, `claude-wt` |
 | `runbook/` | Operator bring-up per OS |
 
