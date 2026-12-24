@@ -60,7 +60,7 @@ unlink_ours() {
 
 # The portable symlink set — everything that lands in the same place on mac
 # and Linux. Lives here so that adding a file to the repo is ONE edit, not one
-# per installer. install.sh adds the mac-only Ghostty pieces on top;
+# per installer. install.sh adds the mac-only Mouser config on top;
 # install-linux.sh adds nothing.
 #
 # ~/.local/bin entries are tools that must resolve by NAME, not by repo path,
@@ -71,13 +71,14 @@ link_portable() {
   link "$DOTFILES/zsh/.zshenv"            "$HOME/.zshenv"
   link "$DOTFILES/zsh/.zprofile"          "$HOME/.zprofile"
   link "$DOTFILES/git/.gitignore_global"  "$HOME/.gitignore_global"
-  link "$DOTFILES/nvim"                   "$HOME/.config/nvim"
   link "$DOTFILES/lazygit/config.yml"     "$HOME/.config/lazygit/config.yml"
   link "$DOTFILES/scripts/claude-api-env" "$HOME/.local/bin/claude-api-env"
   link "$DOTFILES/scripts/claude-wt"      "$HOME/.local/bin/claude-wt"
   # The `theme` switcher is gone (themes are rex's now).
   # TEMPORARY: delete once every machine has run this version.
   unlink_ours "$HOME/.local/bin/theme"
+  # So is the nvim config. Same terms.
+  unlink_ours "$HOME/.config/nvim"
 }
 
 # Claude Code: three mechanisms, one file each, split by WHO writes to
@@ -96,36 +97,4 @@ install_claude() {
   source "$DOTFILES/claude/install/settings.sh"
   source "$DOTFILES/claude/install/binaries.sh"
   source "$DOTFILES/claude/install/plugins.sh"
-}
-
-# gh-stack (github/gh-stack) — stacked branches/PRs as a `gh` extension.
-# It is NOT a formula or an apt package: `gh extension install` is the only
-# supported install, so it cannot ride along in the deps block like everything
-# else. Hence a bootstrap here, shared by both installers.
-#
-# Guarded on the extension already being listed — `gh extension install` errors
-# out on a re-run. `grep >/dev/null`, not `grep -q`: -q exits on the first
-# match, `gh` can die of SIGPIPE, and under the installers' pipefail that reads
-# as "not installed" and triggers the erroring re-install.
-#
-# Deliberately NOT convergent (no `gh extension upgrade`): bumping the version
-# is the user's call.
-#
-# `gh` missing is a skip, not a failure: on Linux the apt package only exists on
-# Ubuntu 23.10+/Debian 13, and the installer must not die on an older box.
-bootstrap_gh_stack() {
-  if ! command -v gh >/dev/null 2>&1; then
-    echo "→ gh-stack: skipped (no gh on PATH — install the GitHub CLI first)"
-    return
-  fi
-  if gh extension list 2>/dev/null | grep 'github/gh-stack' >/dev/null; then
-    echo "✓ gh-stack extension already installed"
-    return
-  fi
-  echo "→ Installing gh extension github/gh-stack"
-  if gh extension install github/gh-stack </dev/null; then
-    echo "✓ gh-stack installed (gh stack --help)"
-  else
-    echo "⚠️  gh extension install github/gh-stack failed"
-  fi
 }

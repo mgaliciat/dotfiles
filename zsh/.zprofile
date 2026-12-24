@@ -7,8 +7,8 @@
 # macOS's /etc/zprofile runs `path_helper`, which rebuilds PATH as /etc/paths +
 # /etc/paths.d FIRST and appends what .zshenv had built after them. So /usr/bin
 # lands ahead of the pyenv shims and `python3` is /usr/bin/python3 again — the
-# exact thing path.zsh orders PATH to prevent. Not an edge case: Ghostty and
-# Terminal.app start every tab as a login shell. Applying path.zsh a second time
+# exact thing path.zsh orders PATH to prevent. Not an edge case: macOS
+# terminals start every tab as a login shell. Applying path.zsh a second time
 # moves its entries back to the front; `typeset -U` keeps it from duplicating
 # them. Harmless where /etc/zprofile leaves PATH alone (Debian/Ubuntu).
 source "${${(%):-%x}:A:h}/path.zsh"

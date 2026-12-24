@@ -18,7 +18,7 @@ source "$DOTFILES/scripts/lib.sh"
 
 # ─── symlinks (portable subset of install.sh) ─────────────────
 # The whole portable set — the same list install.sh links, kept once in
-# lib.sh. What is skipped here is only what install.sh adds on top: ghostty
+# lib.sh. What is skipped here is only what install.sh adds on top: Mouser
 # (macOS-only GUI).
 link_portable
 
@@ -32,14 +32,12 @@ link_portable
 # skills/ is not either: its content is per-machine and unversioned, so a
 # symlink to the repo is pure indirection — and it leaks personal state into
 # the public repo if the .gitignore is loosened.
-# ~/.claude/skills is a real dir; the codebase-memory-mcp binary creates it if
-# missing.
 # memory/ is not either: Claude Code handles it per-project, deriving the real
 # path of the directory, so a guessed symlink is ignored.
 
 # ─── apt packages ──────────────────────────────────────────────
 # What apt has out-of-the-box on Ubuntu 24.04 / Debian 12.
-# Modern lazygit and nvim are NOT there — those go via GitHub releases / AppImage.
+# Modern lazygit is NOT there — it goes via a GitHub release.
 # It goes BEFORE the settings.json blocks below: those use jq (installed here) —
 # if they ran first, on a fresh machine they would silently skip and only apply
 # on the second run.
@@ -50,24 +48,21 @@ if command -v apt-get >/dev/null 2>&1; then
     curl
     unzip
     build-essential
-    imagemagick                   # snacks.image converts anything but PNG with `magick`
+    vim                           # $EDITOR (zsh/.zshenv); the base image may only carry vim-tiny, whose binary is `vi`
     ripgrep
     fd-find                       # the binary is 'fdfind' — apt names it that way because of a clash with another 'fd'
     bat                           # the binary is 'batcat' on Ubuntu and Debian; shimmed to 'bat' below
     jq                            # required by claude/install/settings.sh
-    gh                            # GitHub CLI — universe on Ubuntu 23.10+/Debian 13; older releases fail here and bootstrap_gh_stack skips itself
+    gh                            # GitHub CLI — universe on Ubuntu 23.10+/Debian 13; older releases skip it
     eza                           # apt 23.10+; on older versions it fails → GH release fallback below
     zsh-syntax-highlighting
     zsh-autosuggestions
     python3
     python3-pip
   )
-  # NOTE: 'neovim' is NOT in this list on purpose — apt has v0.6.x, and the
-  # config needs 0.11+ (lsp.lua uses vim.lsp.config / vim.lsp.enable).
-  # Nor is 'fzf': .zshrc's `fzf --zsh` needs 0.48+, and apt ships 0.29
-  # (Ubuntu 22.04), 0.38 (Debian 12), 0.44 (24.04). Both come from GitHub
-  # releases below.
-  # We install it via GH release tarball below.
+  # NOTE: 'fzf' is NOT in this list on purpose: .zshrc's `fzf --zsh` needs
+  # 0.48+, and apt ships 0.29 (Ubuntu 22.04), 0.38 (Debian 12), 0.44 (24.04).
+  # It comes from a GitHub release below.
 
   # dpkg-query's Status, not `dpkg -s`: the latter also succeeds for a package
   # that was `apt remove`d but not purged (config files left behind), which
@@ -107,8 +102,8 @@ if command -v apt-get >/dev/null 2>&1; then
     done
     if [[ ${#UNAVAILABLE_APT[@]} -gt 0 ]]; then
       echo "⚠️  No apt candidate for: ${UNAVAILABLE_APT[*]} — skipped."
-      echo "   eza has a GH release fallback below and gh is optional (bootstrap_gh_stack skips"
-      echo "   itself); anything else stays missing — jq in particular, which settings.sh needs."
+      echo "   eza has a GH release fallback below and gh is optional; anything else stays"
+      echo "   missing — jq in particular, which settings.sh needs."
     fi
     if [[ ${#INSTALLABLE_APT[@]} -gt 0 ]]; then
       sudo apt-get install -y "${INSTALLABLE_APT[@]}" \
@@ -145,8 +140,6 @@ fi
 # between platforms. It goes AFTER the apt block: settings.sh needs jq.
 install_claude
 
-bootstrap_gh_stack
-
 # ─── zsh-history-substring-search (not in apt) ────────────────
 # The manual plugin goes to ~/.zsh/plugins/, which the .zshrc discovery probes
 # as the last fallback after brew/linuxbrew/apt.
@@ -169,12 +162,10 @@ if ! command -v zoxide >/dev/null 2>&1; then
 fi
 
 # ─── no cargo block (deliberately) ────────────────────────────
-# git-delta and tree-sitter-cli, the two mac formulae apt has no equivalent for,
-# come from a GitHub release below, which needs no Rust toolchain. A `cargo
-# install` step would be silently skipped on any box without rustup, leaving
-# nvim-treesitter's `main` branch (which shells out to tree-sitter to build
-# parsers) broken on Linux while it works on mac. Don't add one: a ~400MB
-# toolchain to compile two binaries that ship prebuilt is a worse install.
+# git-delta, the mac formula apt has no equivalent for, comes from a GitHub
+# release below, which needs no Rust toolchain. Don't add a `cargo install`
+# step: it would be silently skipped on any box without rustup, and a ~400MB
+# toolchain to compile a binary that ships prebuilt is a worse install.
 # The cargo PATH entry in zsh/path.zsh stays — that is for tools you install by hand.
 
 # ─── GitHub release binaries (what apt lacks or has outdated) ───────
@@ -226,7 +217,6 @@ _gh_install_bin() {
         *.deb)    sudo dpkg -i "$file" ;;
         *.tar.gz) tar -xzf "$file" -C "$dir" && install "$dir/$bin" "$HOME/.local/bin/" ;;
         *.zip)    unzip -q -j -o "$file" "*/$bin" -d "$dir" && install "$dir/$bin" "$HOME/.local/bin/" ;;
-        *.gz)     gunzip -c "$file" >"$dir/$bin" && install "$dir/$bin" "$HOME/.local/bin/" ;;
         *)        false ;;
       esac
   } || {
@@ -267,43 +257,6 @@ if $FZF_NEEDS_INSTALL; then
   echo "→ Installing fzf 0.48+ (GH release)"
   _gh_install_bin fzf junegunn/fzf amd64 arm64 \
     'download/v@VER@/fzf-@VER@-linux_@ARCH@.tar.gz'
-fi
-
-# nvim — apt has 0.6.x, the config needs 0.11+. Release tarball
-# (not AppImage: the tarball does not require FUSE, more robust on WSL2).
-# Not through _gh_install_bin: it is a whole tree under ~/.local/share with a
-# symlink into ~/.local/bin, not a single binary.
-NVIM_NEEDS_INSTALL=true
-if command -v nvim >/dev/null 2>&1; then
-  # `|| true`: an unparseable --version (grep matching nothing) must fall
-  # through to a reinstall, not abort under pipefail. An empty NVIM_VER reads
-  # as 0.0 in the arithmetic below.
-  NVIM_VER=$(nvim --version | head -1 | grep -oP 'v\K[0-9]+\.[0-9]+' | head -1 || true)
-  NVIM_MAJOR=${NVIM_VER%.*}
-  NVIM_MINOR=${NVIM_VER#*.}
-  if (( NVIM_MAJOR > 0 )) || (( NVIM_MINOR >= 11 )); then
-    NVIM_NEEDS_INSTALL=false
-  fi
-fi
-if $NVIM_NEEDS_INSTALL; then
-  echo ""
-  echo "→ Installing nvim 0.11+ (GH release tarball)"
-  NVIM_ARCH=$(_arch_x86_arm x86_64 arm64)
-  if [[ -n "$NVIM_ARCH" ]]; then
-    NVIM_TARBALL="nvim-linux-${NVIM_ARCH}.tar.gz"
-    # Unpacked in $GH_TMP and only then swapped in: a truncated download or a
-    # full disk must not delete a working older install before the new one is
-    # known to be whole.
-    curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/${NVIM_TARBALL}" -o "$GH_TMP/nvim.tar.gz" \
-      && mkdir -p "$GH_TMP/nvim-linux" "$HOME/.local/share" \
-      && tar -xzf "$GH_TMP/nvim.tar.gz" -C "$GH_TMP/nvim-linux" --strip-components=1 \
-      && rm -rf "$HOME/.local/share/nvim-linux" \
-      && mv "$GH_TMP/nvim-linux" "$HOME/.local/share/nvim-linux" \
-      && ln -sf "$HOME/.local/share/nvim-linux/bin/nvim" "$HOME/.local/bin/nvim" \
-      || echo "⚠️  nvim install failed"
-  else
-    echo "⚠️  Could not resolve nvim arch ($(uname -m))"
-  fi
 fi
 
 # delta (git-delta) — GH release .deb. Easier than a tarball and it handles
@@ -351,18 +304,6 @@ if ! command -v ghq >/dev/null 2>&1; then
     'download/v@VER@/ghq_linux_@ARCH@.zip'
 fi
 
-# tree-sitter-cli — nvim-treesitter's `main` branch shells out to it to generate
-# parsers, so nvim is degraded without it (no cargo: see the note above). The
-# asset is a gzipped BARE BINARY, not a tarball:
-# `gunzip`, not `tar`. Its name carries no version, so the stable
-# latest/download/ URL works and no API call for the tag is needed here.
-if ! command -v tree-sitter >/dev/null 2>&1; then
-  echo ""
-  echo "→ Installing tree-sitter-cli (GH release)"
-  _gh_install_bin tree-sitter tree-sitter/tree-sitter x64 arm64 \
-    'latest/download/tree-sitter-linux-@ARCH@.gz'
-fi
-
 # ─── pyenv (official curl installer) ───────────────────────────
 # apt does not have pyenv. The official installer sets up ~/.pyenv and leaves it
 # ready for the .zshrc lazy-loader. `-f` matters on a curl piped into a shell:
@@ -387,12 +328,6 @@ if [[ -n "${WSL_DISTRO_NAME:-}" || -n "${WSLENV:-}" ]] || \
   echo ""
   echo "ℹ️  WSL2 detected:"
   echo "   - Fonts: use the Windows Terminal ones (do not install fonts inside WSL)."
-  echo "   - Ghostty: not applicable — its config is ignored."
-  echo "   - nvim clipboard: install win32yank for Windows clipboard integration:"
-  echo "       curl -fsSLo /tmp/win32yank.zip https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip"
-  echo "       mkdir -p ~/.local/bin"
-  echo "       unzip -p /tmp/win32yank.zip win32yank.exe > ~/.local/bin/win32yank.exe"
-  echo "       chmod +x ~/.local/bin/win32yank.exe"
 fi
 
 echo ""

@@ -1,6 +1,6 @@
 # Native Windows
 
-**Narrow scope, on purpose.** zsh and nvim do not run natively, so this
+**Narrow scope, on purpose.** zsh does not run natively, so this
 is not a port of the stack. `./install-windows.ps1` covers: the Claude Code
 pieces, `git/.gitignore_global`, Nerd Fonts, the Windows Terminal font and
 appearance, and two Windows Terminal keybindings for Claude. No colour scheme:
@@ -24,8 +24,7 @@ Read [`README.md`](README.md) in this folder first for the two silent guards.
 - **Windows Terminal**, for the font and keybinding blocks. Absent, they
   skip.
 - Optional: **scoop** (for the Nerd Fonts — install it in a *non-admin* shell,
-  its installer refuses elevation), **`gh`** (`winget install --id GitHub.cli`,
-  for the gh-stack extension), **Node.js** (`npx`, for the gh-stack skill).
+  its installer refuses elevation).
 
 Run the script **non-elevated with Developer Mode on**. Elevation is the
 fallback for symlinks, and scoop refuses to run under it.
@@ -68,19 +67,17 @@ fallback for symlinks, and scoop refuses to run under it.
      `THRIFTY_SONIC`);
    - takes `rtk` back off if an earlier run installed it: its hook, `%LOCALAPPDATA%\Programs\rtk`
      and its user PATH entry, its config and data dirs;
-   - `codebase-memory-mcp` — the **`-ui-`** release asset, sha256-checked, not
-     the official installer (which ships the headless build). A stamp file
-     `~/.local/bin/.codebase-memory-mcp-ui` records the installed version;
+   - same for `codebase-memory-mcp` (MCP server, hooks, binary, skill, index
+     cache) and `gh-stack` (extension and skill);
    - `tgrep` from its release zip into `%LOCALAPPDATA%\Programs\tgrep`, added to
      the user PATH. No hash check: the release's `checksums.txt` lists only the
      `.tar.gz` assets, never the Windows `.zip`;
    - registers the `context7` MCP endpoint from the env
      vars;
-   - the `gh-stack` extension and skill, if `gh` / `npx` are present;
    - Nerd Fonts: Maple Mono NF and Monaspace NF via scoop, PlemolJP Console NF
      by direct download (per-user registry entry, no logout needed);
    - in Windows Terminal, the font `$WtFont` at weight `$WtFontWeight` and size `$WtFontSize` with
-     `liga` on, the rest of the ghostty look in WT's spelling (`$WtAppearance`:
+     `liga` on, the rest of the look (`$WtAppearance`:
      `opacity` + `useAcrylic`, `cursorShape`, `padding`, `bellStyle`,
      `historySize`, `adjustIndistinguishableColors`; no `foreground` or
      `background`, colours are the theme's), and the keybindings `ctrl+shift+l` → `claude`,
@@ -91,9 +88,8 @@ fallback for symlinks, and scoop refuses to run under it.
 3. Bring the per-machine `~\.gitconfig` (identity, signing). Not versioned.
    Set `git config --global pull.rebase true` and
    `git config --global core.excludesfile ~/.gitignore_global` here too (the
-   installer links the file; this key is what makes git read it). **Not** `core.editor
-   nvim` — nvim is one of the things this entry point deliberately leaves out,
-   so that key is whatever editor this box actually has.
+   installer links the file; this key is what makes git read it). `core.editor`
+   is whatever editor this box actually has.
 
 4. **Restart the terminal** (PATH changed) and **restart Claude Code**.
 
@@ -103,7 +99,6 @@ fallback for symlinks, and scoop refuses to run under it.
 (Get-Item $HOME\.claude\CLAUDE.md).LinkType          # SymbolicLink; empty means it was copied
 Get-ChildItem $HOME\.claude\skills | Select Name, LinkType
 claude mcp list
-codebase-memory-mcp --version; Get-Content $HOME\.local\bin\.codebase-memory-mcp-ui
 tgrep --version
 [System.Windows.Media.Fonts]::SystemFontFamilies | Where-Object Source -match 'Maple|Monaspace|PlemolJP'
 ```
@@ -155,12 +150,8 @@ If a mac/Linux change looks missing here, that is where to look.
   the installer to own it. Note `opacity` is an **integer percent** (95), not a
   float, and `useAcrylic: false` — unblurred transparency — is Windows 11 only,
   which is why the blur is what gets written.
-- **Scrollback is shorter than on the Mac.** It is, and it cannot match:
-  `historySize` maxes out at **32767** by documentation, against ghostty's
-  `scrollback-limit = 100000`. The installer writes the ceiling.
-- **Graph UI on `localhost:9749` is dead** after `codebase-memory-mcp update`.
-  The self-update pulls the headless build. Compare `--version` with the stamp
-  file; re-run the installer to get the `-ui-` asset back.
+- **Scrollback stops at 32767 lines.** That is `historySize`'s documented
+  maximum.
 - **`i context7: skipped`.** The `setx` var is
   not visible in this terminal — it predates it. Open a new one, re-run.
 - **Rotated token.** `claude mcp remove context7 -s user`, then re-run.
@@ -174,4 +165,4 @@ Symlinks: delete them (`(Get-Item <path>).Delete()` — never `Remove-Item
 -Recurse` on a directory symlink, it follows into the repo). Copies are beside
 their `.backup.<ts>`. `settings.json` keys the script added can be removed by
 hand; it never touches a key that already existed. scoop packages:
-`scoop uninstall`. codebase-memory-mcp lives in `~\.local\bin`.
+`scoop uninstall`.

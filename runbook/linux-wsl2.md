@@ -1,6 +1,6 @@
 # Ubuntu / Debian / WSL2
 
-Portable subset: zsh, nvim, lazygit, git, Claude Code. No Ghostty. Entry
+Portable subset: zsh, lazygit, git, Claude Code. Entry
 point `./install-linux.sh`. Read [`README.md`](README.md) in this folder first
 for the per-machine files and the two silent guards.
 
@@ -18,18 +18,11 @@ Windows side, so also run [`windows.md`](windows.md) there.
   git curl` if the image is bare.
 - **Claude Code** on PATH before the run, if you want the `context7` MCP
   server registered on the first pass.
-- **Node.js** (`npx`) only for the `gh-stack` skill; optional.
 - **`gh` (GitHub CLI)** comes from apt only on Ubuntu 23.10+ / Debian 13. Older
-  releases: install it from GitHub's apt repo first, or accept that
-  `gh-stack` skips.
+  releases: install it from GitHub's apt repo first, or go
+  without it.
 - **Rust toolchain via rustup**, only for Rust work — the installer never
-  touches it (the cargo block was removed on purpose, see the script). nvim's
-  rust-analyzer, rustfmt and std sources are rustup components:
-
-  ```bash
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-  rustup component add rust-analyzer rustfmt rust-src clippy
-  ```
+  touches it (no cargo block on purpose, see the script).
 
 ## First install
 
@@ -56,7 +49,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
    - symlinks the portable set (same list as macOS, from `scripts/lib.sh`). An
      existing `~/.zprofile` is moved aside like any other real file; move what
      it held into `~/.zprofile.local`, which `.zprofile` sources last;
-   - `apt-get install` for what apt has (zsh, ripgrep, fd-find, bat,
+   - `apt-get install` for what apt has (zsh, vim, ripgrep, fd-find, bat,
      jq, gh, eza, the zsh plugins, python3, build-essential…);
    - shims `fd → fdfind` and `bat → batcat` into `~/.local/bin` where apt uses
      the renamed binaries — `.zshrc` guards the `cat` and `find` aliases on
@@ -64,9 +57,8 @@ Windows side, so also run [`windows.md`](windows.md) there.
      plain tools and the shell drifts from macOS;
    - configures Claude Code (same three scripts as macOS);
    - GitHub release binaries for what apt lacks or ships too old: fzf 0.48+
-     (apt's is too old for `fzf --zsh`), lazygit, **nvim 0.11+** (tarball, no
-     FUSE), delta (`.deb`), eza fallback, gomi, ghq, tree-sitter-cli; zoxide
-     and pyenv via their official curl installers;
+     (apt's is too old for `fzf --zsh`), lazygit, delta (`.deb`), eza
+     fallback, gomi, ghq; zoxide and pyenv via their official curl installers;
    - `chsh -s $(which zsh)` if zsh is not the login shell. It may ask for your
      password; it takes effect on the **next login**, not the current shell.
 
@@ -75,7 +67,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
    repo leans on and cannot ship (same as macOS):
 
    ```bash
-   git config --global core.editor nvim
+   git config --global core.editor vim
    git config --global pull.rebase true
    git config --global core.excludesfile ~/.gitignore_global
    ```
@@ -96,24 +88,13 @@ The installer detects WSL2 and prints these; they are manual on purpose:
 - **Fonts**: install them on Windows (`install-windows.ps1` does Maple,
   Monaspace, PlemolJP). A font installed inside the distro is invisible to
   Windows Terminal.
-- **Clipboard for nvim**: `win32yank` on PATH inside the distro.
-
-  ```bash
-  curl -fsSLo /tmp/win32yank.zip https://github.com/equalsraf/win32yank/releases/download/v0.1.1/win32yank-x64.zip
-  mkdir -p ~/.local/bin
-  unzip -p /tmp/win32yank.zip win32yank.exe > ~/.local/bin/win32yank.exe
-  chmod +x ~/.local/bin/win32yank.exe
-  ```
-
-- Ghostty config is not linked and nothing reads it here.
 
 ## Verify
 
 ```bash
-readlink ~/.zshrc ~/.zprofile ~/.config/nvim ~/.local/bin/claude-api-env
+readlink ~/.zshrc ~/.zprofile ~/.local/bin/claude-api-env
 echo $SHELL                                   # /usr/bin/zsh after re-login
-nvim --version | head -1                      # v0.11 or newer
-command -v fd bat eza zoxide lazygit delta gomi ghq tree-sitter
+command -v fd bat eza zoxide lazygit delta gomi ghq
 claude mcp list
 ```
 
@@ -135,13 +116,9 @@ remove it from `~/.local/bin` and re-run.
 - **`⚠️  No apt candidate for: eza gh`.** Old Ubuntu; those two are skipped and
   the rest of the batch still installs. `eza` falls back to a GitHub release
   automatically. `gh` does not — install it from GitHub's apt
-  repo and re-run so `bootstrap_gh_stack` finds it.
+  repo.
 - **`dpkg` left a broken state after `delta`.** `sudo apt --fix-broken install`,
   then re-run.
-- **`nvim` still reports 0.6/0.9.** The apt one is shadowing the tarball. The
-  installer symlinks `~/.local/bin/nvim`; make sure `~/.local/bin` is first on
-  PATH (`zsh/path.zsh` does this, through `.zshenv` — you are still in bash if
-  it is not).
 - **`command not found: fd`, or `cat` is plain `cat`.** The apt package
   installed `fdfind` / `batcat` and the shim step did not run. Re-run the
   installer; it is guarded on the shim being absent.
@@ -162,5 +139,5 @@ remove it from `~/.local/bin` and re-run.
 ## Undo
 
 Replaced files are beside their symlink as `<file>.backup.<ts>`. Release
-binaries live in `~/.local/bin` and `~/.local/share/nvim-linux` and can be
-deleted directly. apt packages stay.
+binaries live in `~/.local/bin` and can be deleted directly. An nvim from an
+earlier version is still there and in `~/.local/share/nvim-linux`. apt packages stay.

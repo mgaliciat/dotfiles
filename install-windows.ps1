@@ -1,7 +1,7 @@
 # Claude Code pieces for NATIVE Windows (no WSL2 — WSL2 uses
 # install-linux.sh, which already detects it and gives specific hints).
 #
-# Intentionally narrow scope: zsh/nvim do not run natively on Windows, so
+# Intentionally narrow scope: zsh does not run natively on Windows, so
 # this script is NOT a port of the rest of the dotfiles — see CLAUDE.md, the
 # "per-machine split" section. It covers only:
 #   - symlinks for claude/statusline-command.ps1 and claude/statusline.ps1,
@@ -13,20 +13,16 @@
 #     (equivalent to the jq blocks in install.sh/install-linux.sh, native JSON here)
 #   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
-#   - codebase-memory-mcp — the `-ui-` release asset, NOT the official
-#     install.ps1 (which hardcodes the headless build; see that block)
+#   - the cleanup of codebase-memory-mcp and gh-stack, same story
 #   - the context7 HTTP-endpoint MCP — mechanism 2, credential from an env var
-#   - gh-stack: the `gh` extension + its skill (npx skills) — mirror of
-#     bootstrap_gh_stack in scripts/lib.sh and the block in binaries.sh
 #   - Nerd Fonts (the ONE stack layer that DOES exist on Windows: Windows
-#     Terminal, unlike zsh/nvim — so the fonts install.sh puts on the Mac
+#     Terminal, unlike zsh — so the fonts install.sh puts on the Mac
 #     are useful here too). Maple + Monaspace via scoop; PlemolJP by direct
 #     download (not in any scoop bucket). Best-effort, both guarded/try-catch.
-#   - the font on that same layer (Windows Terminal), and the REST of the
-#     ghostty look ported to WT's spelling — font size, opacity + acrylic,
+#   - the font on that same layer (Windows Terminal), and the REST of
+#     its look — font size, opacity + acrylic,
 #     cursor shape, padding, bell, history, contrast ($WtAppearance).
-#     Additive-only, and the list of what has no WT equivalent at all is
-#     beside it. No colour scheme: themes are rex's job, outside this repo.
+#     Additive-only. No colour scheme: themes are rex's job, outside this repo.
 #   - Windows Terminal keybindings for Claude (ctrl+shift+l / ctrl+shift+y), on
 #     the one layer this box shares.
 #     ctrl+shift+ is the ONLY safe family in a terminal — see $WtBinds.
@@ -35,14 +31,13 @@
 # binaries.sh / plugins.sh) replicated by hand: PowerShell cannot source the bash
 # scripts. If you touch something over there, check whether it applies here.
 #
-# What is still deliberately ABSENT vs install.sh, and why: zsh/nvim/ghostty
-# and their symlinks (do not run natively), the shell tools behind their aliases
+# What is still deliberately ABSENT vs install.sh, and why: zsh
+# and its symlinks (does not run natively), the shell tools behind their aliases
 # (eza/bat/fd/gomi/zoxide/fzf — no zsh to alias them from), 1password-cli
 # (nothing in this repo references `op`), the scripts/ tools install.sh puts on
 # ~/.local/bin (claude-api-env, claude-wt: bash scripts, and claude-wt's
-# picker is fzf; WSL2 gets both from install-linux.sh), and Paper Mono
-# (ghostty's font-family; no ghostty here, and the NF families below are what
-# Windows Terminal needs).
+# picker is fzf; WSL2 gets both from install-linux.sh), and the
+# rest of install.sh's fonts (the ones below are what Windows Terminal needs).
 #
 # Usage: open PowerShell (5.1 or pwsh 7+) in this folder and run
 #   ./install-windows.ps1
@@ -197,14 +192,12 @@ Set-DotfileSymlink (Join-Path $Dotfiles "claude\statusline-command.ps1") (Join-P
 Set-DotfileSymlink (Join-Path $Dotfiles "claude\statusline.ps1") (Join-Path $ClaudeDir "statusline.ps1")
 Set-DotfileSymlink (Join-Path $Dotfiles "claude\CLAUDE.md")      (Join-Path $ClaudeDir "CLAUDE.md")
 
-# ~/.claude/skills/ stays per-machine (`learned`, `codebase-memory`): nothing of
-# ours is linked into it any more, but the cleanups below sweep it and the
-# gh-stack block reads it. skills/ may not exist yet (codebase-memory-mcp creates
-# it later), so make it first.
+# ~/.claude/skills/ stays per-machine (`learned`, …): nothing of
+# ours is linked into it any more, but the cleanups below sweep it.
 #
 # Keep the assignment up here, not inside a later block: with
 # $ErrorActionPreference = "Stop", `Join-Path $null` throws and everything after
-# it (the gh-stack skill, Nerd Fonts, the Windows Terminal font and keybindings)
+# it (Nerd Fonts, the Windows Terminal font and keybindings)
 # silently stops installing.
 $SkillsDir = Join-Path $ClaudeDir "skills"
 New-Item -ItemType Directory -Path $SkillsDir -Force | Out-Null
@@ -292,7 +285,7 @@ foreach ($StalePath in @(
 }
 
 # The one NON-Claude symlink from install.sh that is portable here: git runs
-# natively on Windows, unlike zsh/nvim/ghostty. Inert on its own -- it only
+# natively on Windows, unlike zsh. Inert on its own -- it only
 # takes effect once ~/.gitconfig points at it (`[core] excludesfile`), which is
 # per-machine and NOT versioned, exactly as on mac. Linking it anyway means that
 # when you do write that gitconfig, the file is already there and tracks the repo.
@@ -613,133 +606,30 @@ foreach ($RtkData in @((Join-Path $env:APPDATA "rtk"), (Join-Path $env:LOCALAPPD
     }
 }
 
-# ─── codebase-memory-mcp (code graph MCP server) ────────────────
-# The official installer (install.ps1) is NOT used here, and that is the whole
-# point of this block. Upstream ships TWO binaries per release and its
-# installer hardcodes the wrong one:
-#
-#     $Archive = "codebase-memory-mcp-windows-$Arch.zip"   # <- no UI assets
-#
-# The README claims "the graph UI is built into every release binary". It is
-# not. That build answers `--ui=true` with "this binary was built without the
-# embedded UI, so the HTTP server will not start" and silently keeps running
-# headless. The 3D graph viewer only exists in the parallel `-ui-` asset, so we
-# fetch that one ourselves and let `install -y` (below) do the PATH + agent
-# registration the official script would have done.
-#
-# ~/.local/bin is not our choice: it is where upstream puts the binary and what
-# its `install -y` appends to the user PATH. Keeping it means an existing
-# install is upgraded in place and every ~/.claude/*.json pointing at that path
-# stays valid.
+# ─── codebase-memory-mcp: retired, and uninstalled (twin of binaries.sh) ───
+# This script used to install its `-ui-` build into ~/.local/bin. TEMPORARY,
+# same terms as rtk above.
 $CbmDir = Join-Path $env:USERPROFILE ".local\bin"
 $CbmExe = Join-Path $CbmDir "codebase-memory-mcp.exe"
-# Stamp recording which VARIANT+VERSION we last put there. Without it there is
-# no way to tell the two builds apart from the outside (same name, same
-# `--version`), and `codebase-memory-mcp update` self-updates to the HEADLESS
-# build — silently undoing this block. Version mismatch against the stamp is
-# what catches that on the next run.
-$CbmStamp = Join-Path $CbmDir ".codebase-memory-mcp-ui"
-
-# `--version` prints "codebase-memory-mcp <version>"; the stamp holds the version
-# alone. $null when the binary cannot report one, which the guard below treats as
-# "reinstall" -- a binary that fails its own --version is not one to keep.
-function Get-CbmVersion {
-    param([string]$Exe)
-    $CbmVerOut = @()
-    if ((Invoke-Native { & $Exe --version } ([ref]$CbmVerOut)) -ne 0) { return $null }
-    # stdout only: a stderr line (a log line, an update notice) that varies between
-    # runs would never match the stamp and force a reinstall on every run.
-    $Stdout = @($CbmVerOut | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] })
-    $Version = (@($Stdout | ForEach-Object { "$_" -replace '^\S+\s+', '' }) -join "`n").Trim()
-    if ($Version) { return $Version } else { return $null }
-}
-
-$CbmCmd = if (Test-Path $CbmExe) { $CbmExe } else { (Get-Command codebase-memory-mcp -ErrorAction SilentlyContinue).Source }
-$CbmHave = if ($CbmCmd) { Get-CbmVersion $CbmCmd } else { $null }
-# "$(...)" because Get-Content -Raw returns $null for an empty file, and .Trim()
-# on $null throws -- terminating, under this script's EAP.
-$CbmStamped = if (Test-Path $CbmStamp) { "$(Get-Content $CbmStamp -Raw)".Trim() } else { $null }
-
-if (-not $CbmCmd -or -not $CbmHave -or $CbmStamped -ne $CbmHave) {
-    Write-Host ""
-    Write-Host "-> Installing codebase-memory-mcp (UI build)"
-    $Arch = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "arm64" } else { "amd64" }
-    $CbmAsset = "codebase-memory-mcp-ui-windows-$Arch.zip"
-    $TmpZip = Join-Path $env:TEMP $CbmAsset
-    $TmpDir = Join-Path $env:TEMP "cbm-ui"
-    try {
-        # latest/download/<asset> resolves without an API call. checksums.txt covers the -ui- assets too, and we
-        # verify because the official installer, which would, is bypassed.
-        $Base = "https://github.com/DeusData/codebase-memory-mcp/releases/latest/download"
-        Invoke-WebRequest -Uri "$Base/$CbmAsset" -OutFile $TmpZip
-        $Sums = (Invoke-WebRequest -Uri "$Base/checksums.txt").Content
-        $Want = ($Sums -split "`n" | Where-Object { $_ -match [regex]::Escape($CbmAsset) }) -replace '\s.*$', ''
-        $Got = (Get-FileHash $TmpZip -Algorithm SHA256).Hash.ToLower()
-        if (-not $Want) { throw "$CbmAsset missing from checksums.txt" }
-        if ($Got -ne $Want.Trim().ToLower()) { throw "sha256 mismatch for $CbmAsset" }
-
-        Remove-Item $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
-        Expand-Archive -Path $TmpZip -DestinationPath $TmpDir -Force
-
-        # A running MCP server (or the shared daemon) holds an open handle on
-        # the .exe: Windows refuses to overwrite it but allows a RENAME. Stop
-        # first, then move the old one aside so the copy cannot fail half-way.
-        Get-Process -Name "codebase-memory-mcp" -ErrorAction SilentlyContinue | Stop-Process -Force
-        New-Item -ItemType Directory -Path $CbmDir -Force | Out-Null
-        if (Test-Path $CbmExe) { Move-Item $CbmExe "$CbmExe.old" -Force }
-        Copy-Item (Join-Path $TmpDir "codebase-memory-mcp.exe") $CbmExe -Force
-        Remove-Item "$CbmExe.old" -Force -ErrorAction SilentlyContinue
-
-        $CbmNewVersion = Get-CbmVersion $CbmExe
-        if (-not $CbmNewVersion) { throw "the new binary does not answer --version" }
-        Set-Content $CbmStamp -Value $CbmNewVersion -Encoding utf8
-        Write-Host "OK  codebase-memory-mcp: UI build installed"
-    } catch {
-        Write-Host "!!  codebase-memory-mcp install failed: $_" -ForegroundColor Yellow
-    } finally {
-        Remove-Item $TmpZip -Force -ErrorAction SilentlyContinue
-        Remove-Item $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
-    }
-}
-
-# `install -y` runs ALWAYS (mirror of install.sh): it is what registers the MCP
-# server + hooks + the `codebase-memory` skill in ~/.claude/, and what appends
-# ~/.local/bin to the user PATH. If it were gated on the block above, a
-# ~/.claude deleted by hand would never be rebuilt (binary present -> guard
-# false -> zero reinstall). Idempotent.
-#
-# Resolved by path, not by Get-Command: on a fresh machine the PATH entry it is
-# about to create does not exist in THIS process yet, so the lookup would miss
-# the binary we just wrote.
 $Cbm = if (Test-Path $CbmExe) { $CbmExe } else { (Get-Command codebase-memory-mcp -ErrorAction SilentlyContinue).Source }
 if ($Cbm) {
-    if ((Invoke-Native { & $Cbm install -y }) -eq 0) {
-        Write-Host "OK  codebase-memory-mcp: MCP server + skill registered"
+    if ((Invoke-Native { $null | & $Cbm uninstall -y }) -eq 0) {
+        Write-Host "OK  codebase-memory-mcp: its own uninstall ran (MCP server, hooks, skill)"
     } else {
-        Write-Host "!!  codebase-memory-mcp install -y failed -- check by hand ($Cbm install -y)" -ForegroundColor Yellow
+        Write-Host "!!  codebase-memory-mcp uninstall failed -- the cleanup below still runs" -ForegroundColor Yellow
     }
-    if ((Invoke-Native { & $Cbm config set auto_index true }) -eq 0) {
-        Write-Host "OK  codebase-memory-mcp: auto_index=true"
+}
+if ((Get-Command claude -ErrorAction SilentlyContinue) -and
+    (Invoke-Native { $null | claude mcp get codebase-memory-mcp }) -eq 0) {
+    if ((Invoke-Native { $null | claude mcp remove codebase-memory-mcp -s user }) -eq 0) {
+        Write-Host "OK  codebase-memory-mcp: MCP server unregistered"
     } else {
-        Write-Host "!!  codebase-memory-mcp: could not set auto_index -- check by hand" -ForegroundColor Yellow
-    }
-    # 3D graph viewer on http://localhost:9749, served by the binary itself
-    # (owned by the shared daemon, so parallel agent sessions do not each spawn
-    # an HTTP server). `config set`, NOT the documented `--ui=true --port=N`:
-    # those flags persist the same two keys but then BLOCK running the server,
-    # which would hang the installer. Both run even if the first fails.
-    $CbmUiEnabled = Invoke-Native { & $Cbm config set ui_enabled true }
-    $CbmUiPort    = Invoke-Native { & $Cbm config set ui_port 9749 }
-    if ($CbmUiEnabled -eq 0 -and $CbmUiPort -eq 0) {
-        Write-Host "OK  codebase-memory-mcp: UI on http://localhost:9749"
-    } else {
-        Write-Host "!!  codebase-memory-mcp: could not enable the UI -- check by hand" -ForegroundColor Yellow
+        Write-Host "!!  could not unregister it -- by hand: claude mcp remove codebase-memory-mcp" -ForegroundColor Yellow
     }
 }
 
-# Mirror of the hook cleanup in claude/install/binaries.sh -- the why lives there.
-# settings.json is re-read, not taken from $Settings: `install -y` rewrote it
-# after the settings block above saved it.
+# Its hooks. settings.json is re-read, not taken from $Settings: the uninstall
+# may just have rewritten it.
 if (Test-Path $SettingsPath) {
     $CbmSettings = [System.IO.File]::ReadAllText($SettingsPath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
     $CbmStripped = $false
@@ -769,15 +659,34 @@ if (Test-Path $SettingsPath) {
 }
 Remove-Item (Join-Path $HooksDir "cbm-*") -Force -ErrorAction SilentlyContinue
 
+# Binary, version stamp, skill and index cache. A running server (or the shared
+# daemon) holds the .exe open, so it is stopped first. ~/.local/bin stays on the
+# user PATH: other tools use it.
+Get-Process -Name "codebase-memory-mcp" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+$CbmCache = if ($env:CBM_CACHE_DIR) { $env:CBM_CACHE_DIR } else { Join-Path $env:USERPROFILE ".cache\codebase-memory-mcp" }
+foreach ($CbmLeft in @($CbmExe,
+                       "$CbmExe.old",
+                       (Join-Path $CbmDir ".codebase-memory-mcp-ui"),
+                       (Join-Path $SkillsDir "codebase-memory"),
+                       $CbmCache)) {
+    if (-not (Test-Path $CbmLeft)) { continue }
+    Remove-Item $CbmLeft -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path $CbmLeft) {
+        Write-Host "!!  codebase-memory-mcp: could not remove $CbmLeft (in use?) -- close Claude Code and re-run" -ForegroundColor Yellow
+    } else {
+        Write-Host "OK  codebase-memory-mcp: removed $CbmLeft"
+    }
+}
+
 # ─── tgrep (trigram-indexed grep) ───────────────────────────────
 # Mirror of the `tgrep` entry in install.sh's REQUIRED_FORMULAE — the caveats
 # live there and are not repeated: it is NOT an `rg` drop-in, and it earns its
 # place only on trees far larger than anything in ~/Developer.
 #
 # Homebrew has a formula; Windows has nothing (no winget, no scoop bucket), so
-# this is the release zip, the same shape as the codebase-memory-mcp block above.
+# this is the release zip.
 #
-# THREE things this cannot copy from the codebase-memory-mcp block:
+# Three things about that release:
 #
 #  1. The asset name carries the version (`tgrep-v1.0.4-<triple>.zip`), so
 #     `latest/download/<asset>` cannot be spelled without already knowing the
@@ -785,8 +694,7 @@ Remove-Item (Join-Path $HooksDir "cbm-*") -Force -ErrorAction SilentlyContinue
 #  2. `checksums.txt` exists in the release and covers ONLY the four .tar.gz
 #     assets — the two `-pc-windows-msvc.zip` files are absent from it (checked
 #     against v1.0.4). There is nothing to verify a Windows download against,
-#     so there is no hash check here; adding the cbm-style verification would
-#     throw "missing from checksums.txt" on every run.
+#     so there is no hash check here.
 #  3. The zip has `tgrep.exe` at its root, no wrapper directory, so it expands
 #     straight into the target dir.
 $TgrepDir = Join-Path $env:LOCALAPPDATA "Programs\tgrep"
@@ -798,7 +706,6 @@ if (-not $TgrepCmd -and -not (Test-Path $TgrepExe)) {
     Write-Host "-> Installing tgrep"
     $TmpZip = Join-Path $env:TEMP "tgrep.zip"
     try {
-        # Rust target triples, not the amd64/arm64 spelling the cbm block uses.
         $Triple = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
         $rel = Invoke-RestMethod "https://api.github.com/repos/microsoft/tgrep/releases/latest" -Headers @{ "User-Agent" = "dotfiles" }
         $Pattern = [regex]::Escape($Triple) + '\.zip$'
@@ -878,78 +785,40 @@ if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KE
 # No plugins installed right now. Install-ClaudePlugin stays for the next one --
 # same reasoning as the bash side (claude/install/plugins.sh).
 
-# ─── gh-stack: the `gh` extension ───────────────────────────────
-# Port of bootstrap_gh_stack (scripts/lib.sh). gh-stack is stacked branches/PRs as
-# a `gh` extension -- `gh extension install` is its only supported install, which
-# is why it cannot ride along in a package list like everything else.
-#
-# `gh` is NOT auto-installed, same call as scoop below: pulling in winget here
-# would run a package manager inside a script that may be elevated for the
-# symlinks. Missing gh is a skip with a hint, never a failure.
-#
-# Guarded on the extension already being listed -- `gh extension install` errors
-# out on a re-run. Deliberately NOT convergent (no `gh extension upgrade`):
-# bumping the version is the user's call.
+# ─── gh-stack: retired, and uninstalled (twin of binaries.sh) ───
+# The `gh` extension for stacked PRs and its skill. TEMPORARY, same terms.
 if (Get-Command gh -ErrorAction SilentlyContinue) {
-    # The exit code is not read: a failed listing just looks like "not
-    # installed", and the install below then reports the real error.
     $GhExts = @()
     [void](Invoke-Native { gh extension list } ([ref]$GhExts))
-
     if (@($GhExts | ForEach-Object { "$_" }) -match 'github/gh-stack') {
-        Write-Host "OK  gh-stack extension already installed"
-    } elseif ((Invoke-Native { $null | gh extension install github/gh-stack }) -eq 0) {
-        Write-Host "OK  gh-stack installed (gh stack --help)"
-    } else {
-        Write-Host "!!  gh extension install github/gh-stack failed" -ForegroundColor Yellow
+        if ((Invoke-Native { $null | gh extension remove stack }) -eq 0) {
+            Write-Host "OK  gh-stack: extension removed"
+        } else {
+            Write-Host "!!  gh extension remove stack failed -- run it by hand" -ForegroundColor Yellow
+        }
     }
-} else {
-    Write-Host "i   gh-stack: skipped (no gh on PATH). Get the GitHub CLI with:"
-    Write-Host "      winget install --id GitHub.cli"
 }
-
-# ─── gh-stack skill (mechanism 2 — twin of binaries.sh) ─────────
-# The skill lives INSIDE github/gh-stack (skills/gh-stack/ + references/): it
-# teaches the agent the stacked model and the `gh stack` commands. The external
-# tool here is not a binary but `npx skills` (skills.sh), which resolves the skill
-# from the repo and writes it into ~/.claude/skills/ -- same mechanism-2 contract,
-# it owns the file layout. Skill without extension is useless, so keep both or
-# drop both.
-#
-# Every flag is load-bearing:
-#   -g              global (~/.claude/skills) -- a workflow tool for every repo,
-#                   not a skill of the project the installer happens to run in
-#                   (the CLI's default scope is the CURRENT project: the same
-#                   `--scope user` trap as the MCP registrations above)
-#   -a claude-code  only Claude Code; without it the CLI prompts per detected agent
-#   -s gh-stack     the repo ships one skill, but naming it skips the picker
-#   -y + npx -y     no prompts, and `$null |` on top to close stdin: an installer
-#                   that blocks on invisible stdin hangs the whole run
-#
-# Idempotence is OURS (the CLI re-downloads and re-copies on every `add`), so the
-# guard is the destination dir. That also means it never updates: for that,
-# `npx skills update gh-stack -g`.
 $GhStackSkill = Join-Path $SkillsDir "gh-stack"
-if (-not (Get-Command npx -ErrorAction SilentlyContinue)) {
-    Write-Host "i   gh-stack skill: skipped (no npx on PATH -- install Node.js)"
-} elseif (Test-Path $GhStackSkill) {
-    Write-Host "OK  gh-stack skill already installed"
-} else {
-    Write-Host ""
-    Write-Host "-> Installing the gh-stack skill (npx skills)"
-    if ((Invoke-Native { $null | npx -y skills@latest add https://github.com/github/gh-stack -s gh-stack -a claude-code -g -y }) -eq 0) {
-        Write-Host "OK  gh-stack skill installed ($GhStackSkill)"
-    } else {
-        Write-Host "!!  gh-stack skill failed -- by hand: npx skills add https://github.com/github/gh-stack -s gh-stack -a claude-code -g -y" -ForegroundColor Yellow
+if (Test-Path $GhStackSkill) {
+    if (Get-Command npx -ErrorAction SilentlyContinue) {
+        [void](Invoke-Native { $null | npx -y skills@latest remove gh-stack -g -y })
     }
+    # It may be a link into ~/.agents: .Delete() drops the link, never its target.
+    $GhStackItem = Get-Item -LiteralPath $GhStackSkill -Force -ErrorAction SilentlyContinue
+    if ($GhStackItem -and $GhStackItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        $GhStackItem.Delete()
+    } elseif ($GhStackItem) {
+        Remove-Item $GhStackSkill -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Write-Host "OK  gh-stack: skill removed"
 }
 
 # ─── Nerd Fonts via scoop ───────────────────────────────────────
 # The subset of install.sh's REQUIRED_CASKS that (a) is an actual Nerd Font and
 # (b) exists in scoop's `nerd-fonts` bucket: Maple Mono NF and Monaspace NF, both
 # fallback coverage. Manifest names verified against the bucket, not guessed -- a
-# typo would 404, not silently fall back. The primary, the one ghostty sets as
-# font-family ($WtFont below), is PlemolJP Console NF, and it is NOT in the bucket
+# typo would 404, not silently fall back. The primary
+# ($WtFont below) is PlemolJP Console NF, and it is NOT in the bucket
 # (it self-patches, it is not one of ryanoasis's fonts), so it is installed
 # separately below by direct download. iA Writer Mono is left out -- it is not a
 # Nerd Font.
@@ -993,8 +862,7 @@ if (Get-Command scoop -ErrorAction SilentlyContinue) {
 # Independent of scoop — runs either way. Best-effort: on failure, print the
 # manual link and continue.
 #
-# Both asset names embed the version, so — like tgrep's, unlike
-# codebase-memory-mcp's fixed asset name — we cannot use latest/download/<fixed-name>; we ask the API for the latest asset
+# Both asset names embed the version, so — like tgrep's — we cannot use latest/download/<fixed-name>; we ask the API for the latest asset
 # matching a pattern. The registry VALUE name is just a label; the family name
 # Windows Terminal shows comes from the font's own name table, so the file
 # basename as label is fine.
@@ -1079,16 +947,11 @@ Install-FontFromRelease -Repo "googlefonts/googlesans-code" -AssetPattern '^Goog
 
 # ─── Windows Terminal: font, appearance, keybindings ────────────
 # Windows Terminal is the one layer of the stack that runs natively here
-# (ghostty and nvim do not). No colour scheme is written: themes are rex's job,
+# No colour scheme is written: themes are rex's job,
 # outside this repo, and a scheme an older version wrote is left as it is.
 #
-# $WtFont is the font. Ghostty's typeface is per-machine
-# (~/.config/ghostty/config.local, seeded from ghostty/config.local.default), so
-# there is nothing versioned to parse even if we wanted to. Kept as its own line
-# because the two boxes have different font inventories --
-# a family the Mac has via brew may simply not exist here, and a `font-family`
-# WT cannot resolve falls back SILENTLY (same trap as ghostty's, which is why
-# the repo's rule is to verify the family name, never to trust the config).
+# $WtFont is the font. A family WT cannot resolve falls back SILENTLY, so verify
+# the family name on the box, never trust the config.
 # $WtFonts is what we are allowed to overwrite: the families this installer
 # itself puts on the box. Anything else in that field was chosen by hand.
 # The bare family name is right for PlemolJP, unlike for a variable font with
@@ -1108,20 +971,15 @@ Install-FontFromRelease -Repo "googlefonts/googlesans-code" -AssetPattern '^Goog
 # and is the wrong one to ask. A family that does not exist falls back SILENTLY.
 # ⚠️ NOT "PlemolJP35 Console NF", which also lands from that zip: it is the 3:5
 # width cut for JP text, a different family, not a style of this one.
-# $WtFontWeight is the weight. ghostty picks it with `font-style` or a `wght`
-# axis; WT has no style field, it has `font.weight`, so a 500 is spelled
-# `medium`. Without it the face would resolve at
-# Regular and the two boxes would disagree while both looking "correct".
-# $WtFontSize is the one that does NOT track the Mac: ghostty's `font-size = 17`
-# renders on a Retina panel, and the same number on a 1x Windows display comes
-# out visibly larger. 14 is the size that matches it by eye, not by value.
+# $WtFontWeight is the weight. WT has no style field, it has `font.weight`, so a 500 is spelled
+# `medium`. Without it the face resolves at Regular.
+# $WtFontSize is picked by eye for a 1x display.
 $WtFont       = "PlemolJP Console NF"
 $WtFontWeight = "medium"
 $WtFontSize   = 14
 $WtFonts = @("PlemolJP Console NF", "PlemolJP35 Console NF", "Google Sans Code Monospace", "Google Sans Code", "Maple Mono NF", "Monaspace Neon", "MonaspiceNe NF")
 
-# The rest of the look, ported from config.ghostty so the two boxes disagree as
-# little as the platforms allow. Every key name below was read off Microsoft's
+# The rest of the look. Every key name below was read off Microsoft's
 # own settings reference, not guessed -- an unknown key in settings.json is a
 # silent no-op, the same failure this repo keeps hitting elsewhere.
 #
@@ -1131,25 +989,13 @@ $WtFonts = @("PlemolJP Console NF", "PlemolJP35 Console NF", "Google Sans Code M
 # opacity or a padding no such list exists: any number is plausibly deliberate.
 # So these are written when the key is ABSENT and reported when it is present.
 #
-# ghostty → WT, with the spelling differences that matter:
-#   background-opacity 0.95   → opacity is an INTEGER percent, not a float
-#   background-blur           → useAcrylic, Windows' own blur material. `false`
-#                               would be unblurred transparency, but that is
-#                               Windows 11 only, so the blur is the safe one.
-#   cursor-style = block      → "filledBox"; WT's own default is "bar"
-#   scrollback-limit 100000   → historySize CAPS AT 32767 (documented maximum).
-#                               Parity is not available; this is the ceiling.
-#   minimum-contrast = 1.1    → "never", i.e. no contrast enforcement
-#   bell-features = no-…      → bellStyle "none"
-#
-# Deliberately NOT ported:
-#   bold-color = bright       → intenseTextStyle ALREADY defaults to "bright".
-#                               Writing it would be noise that looks load-bearing.
-#   background-opacity-cells  → no equivalent; WT has no such concept.
-#   faint-opacity             → no equivalent.
-#   alpha-blending            → antialiasingMode is a different knob (grayscale /
-#                               cleartype / aliased), not a colour space. Not a port.
-#   cursor-style-blink        → WT exposes no blink toggle.
+# What is not obvious from the names:
+#   opacity       an INTEGER percent, not a float
+#   useAcrylic    Windows' own blur. `false` is unblurred transparency, which is
+#                 Windows 11 only, so the blur is the safe one.
+#   cursorShape   WT's own default is "bar"
+#   historySize   CAPS AT 32767 (documented maximum)
+#   adjustIndistinguishableColors  "never": no contrast enforcement
 # No `foreground` / `background`: colours are the theme's, and the theme is rex's.
 $WtAppearance = [ordered]@{
     opacity                       = 95
@@ -1167,7 +1013,7 @@ $WtAppearance = [ordered]@{
 #   - `ctrl+<letter>` is free as far as WT is concerned (its defaults.json
 #     reserves ZERO of them) and is still the wrong place to bind. That chord IS
 #     a control character: binding it in WT eats it before the shell, and every
-#     app inside loses a key -- PSReadLine's ctrl+r, nvim's ctrl+w, Claude
+#     app inside loses a key -- PSReadLine's ctrl+r, vim's ctrl+w, Claude
 #     Code's own ctrl+r / ctrl+b / ctrl+o. ctrl+c is only the loudest example.
 #   - `ctrl+shift+<letter>` cannot be encoded as a control character at all, so
 #     no app inside the terminal ever receives one. Nothing is stolen. That is
@@ -1271,9 +1117,8 @@ foreach ($WtPath in $WtPaths) {
             # shaping nobody chose. Inside this branch it is always OUR face
             # being written, so the set stays coherent.
             #
-            # `features` is ghostty's `font-feature = +liga` in WT's spelling
-            # (`1` enables, `0` disables). It is real here for the same reason
-            # it is real there: PlemolJP ships an actual `liga` table.
+            # `features`: `1` enables, `0` disables. PlemolJP ships an actual
+            # `liga` table.
             $FontProps = [ordered]@{
                 weight   = $WtFontWeight
                 size     = $WtFontSize

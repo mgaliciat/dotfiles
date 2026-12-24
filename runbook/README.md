@@ -11,7 +11,7 @@ wins and the runbook has drifted — fix the runbook.
 
 | Machine | Runbook | Entry point |
 |---|---|---|
-| macOS (Ghostty + Homebrew) | [`macos.md`](macos.md) | `./install.sh` |
+| macOS (Homebrew) | [`macos.md`](macos.md) | `./install.sh` |
 | Ubuntu / Debian / WSL2 | [`linux-wsl2.md`](linux-wsl2.md) | `./install-linux.sh` |
 | Native Windows (no WSL2) | [`windows.md`](windows.md) | `./install-windows.ps1` |
 
@@ -31,7 +31,6 @@ installers do not create any of these.
 | `~/.zshenv.local` | secrets and tokens as `export` lines (`CONTEXT7_API_KEY`) | every zsh, and the installers |
 | `~/.zshrc.local` | aliases and functions for this machine only | interactive zsh |
 | `~/.zprofile.local` | login-shell setup for this machine only (OrbStack's init line) | login zsh, after the PATH is re-applied |
-| `~/.config/ghostty/config.local` | Ghostty keys for this machine only: the font block and `font-size = 16`. The one exception to "the installers do not create these": `install.sh` seeds it from `ghostty/config.local.default` when missing | Ghostty, after `config.ghostty` |
 | `~/.claude/claude-api.env` | the API-gateway credential (`ANTHROPIC_BASE_URL=…`, `chmod 600`) | `claude --api`, `code --api` |
 | `~/.claude/settings.json` | Claude Code permissions and UI prefs | Claude Code; the installers only add keys that are absent, except `permissions.ask`/`deny`, which they union with `permissions.json` |
 
@@ -76,7 +75,5 @@ holding the old config in memory:
 | Changed | Apply with |
 |---|---|
 | `zsh/*` | `exec zsh` in each open terminal |
-| `ghostty/*` | `Cmd+Shift+R` in a Ghostty window. New `keybind` lines need a full quit and relaunch |
-| `nvim/*` | restart nvim |
 | `lazygit/*` | reopen lazygit |
 | `claude/*`, `install*` | the installer; then restart Claude Code |

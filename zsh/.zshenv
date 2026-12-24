@@ -61,11 +61,11 @@ command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
 # with `ghq migrate`, which reads its remote and derives the path.
 export GHQ_ROOT="$HOME/Developer"
 
-# Default editor — nvim for everything that respects $EDITOR/$VISUAL:
+# Default editor — vim for everything that respects $EDITOR/$VISUAL:
 # `edit-command-line` (Alt+e at the prompt), `crontab -e`, `less` (v key).
 # git uses its own core.editor, so this does NOT override it.
-export EDITOR="nvim"
-export VISUAL="nvim"
+export EDITOR="vim"
+export VISUAL="vim"
 
 # Claude Code — no CLAUDE_CODE_* exports here, on purpose. Earlier versions
 # exported CLAUDE_CODE_NO_FLICKER and CLAUDE_CODE_ENABLE_TODO_TOOLS; both are

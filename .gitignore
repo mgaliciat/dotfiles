@@ -10,7 +10,7 @@
 # memory/ isn't symlinked either (see install.sh). *.backup.* is already covered
 # above.
 #
-# skills/ is per-machine (`learned`, `codebase-memory`, …) and nothing versioned
+# skills/ is per-machine (`learned`, …) and nothing versioned
 # lives under claude/skills/. The entry guards against a skill copied in by hand.
 claude/settings.json
 claude/memory/

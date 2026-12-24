@@ -367,7 +367,7 @@ fi
 #   2. Nerd Font glyphs count 1 CHARACTER but can render 2 CELLS. The caps and
 #      the folder are one codepoint each to `${#s}` and there is no way to ask
 #      the terminal how wide the font drew them. Block and box-drawing glyphs
-#      (the gauges) are safe: Ghostty draws those itself, one cell each.
+#      (the gauges) are safe: most terminals draw those themselves, one cell each.
 #
 # So the true usable width is COLUMNS minus an unknown, and the only safe move
 # is to under-fill it. Overshooting costs a truncated tail with an ellipsis —

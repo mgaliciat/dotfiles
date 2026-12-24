@@ -11,45 +11,20 @@ TS="$(date +%Y%m%d_%H%M%S)"
 # install-linux.sh.
 source "$DOTFILES/scripts/lib.sh"
 
-# zsh, git, nvim, lazygit, ~/.local/bin tools — the list is in lib.sh so
-# both installers link the same set. Only Ghostty is mac-specific, below.
+# zsh, git, lazygit, ~/.local/bin tools — the list is in lib.sh so
+# both installers link the same set.
 link_portable
 
-# A stale orphaned `config` (no extension) wins over our symlink and loads its
-# own inline content, ignoring the dotfiles config. Defensive backup before
-# linking config.ghostty.
+# The Ghostty config is retired: these links would dangle. The app and
+# ~/.config/ghostty/config.local (a real file, edited per machine) are left
+# alone. TEMPORARY: delete once every machine has run this version.
 GHOSTTY_DIR="$HOME/Library/Application Support/com.mitchellh.ghostty"
-if [[ -f "$GHOSTTY_DIR/config" && ! -L "$GHOSTTY_DIR/config" ]]; then
-  mv "$GHOSTTY_DIR/config" "$GHOSTTY_DIR/config.backup.$TS"
-  echo "→ stale ghostty config moved to config.backup.$TS"
-fi
-link "$DOTFILES/ghostty/config.ghostty" "$GHOSTTY_DIR/config.ghostty"
-# Shaders sit BESIDE the config: a relative `custom-shader =
-# shaders/<name>.glsl` resolves against the config file's own directory, and
-# Application Support is where that file lives.
-link "$DOTFILES/ghostty/shaders"        "$GHOSTTY_DIR/shaders"
-# Themes are rex's, not the repo's. An older version linked ghostty/themes to
-# ~/.config/ghostty/themes, which now dangles exactly where Ghostty (and rex)
-# look for themes. TEMPORARY: delete once every machine has run this version.
+unlink_ours "$GHOSTTY_DIR/config.ghostty"
+unlink_ours "$GHOSTTY_DIR/shaders"
 unlink_ours "$HOME/.config/ghostty/themes"
-# Per-machine keys (the font and its size), included by config.ghostty's
-# `config-file`. Copied, never linked, so editing it never shows up as a diff
-# here: seeded whole when missing, and a file from before the font moved there
-# (font-size only) gets the seed appended once. With `font-family` already in
-# it, it is left alone.
-GHOSTTY_LOCAL="$HOME/.config/ghostty/config.local"
-mkdir -p "$HOME/.config/ghostty"
-if [[ ! -e "$GHOSTTY_LOCAL" ]]; then
-  cp "$DOTFILES/ghostty/config.local.default" "$GHOSTTY_LOCAL"
-  echo "✓ ghostty config.local seeded with Recursive — set font-size there"
-elif ! grep -qE '^[[:space:]]*font-family[[:space:]]*=' "$GHOSTTY_LOCAL"; then
-  { echo; cat "$DOTFILES/ghostty/config.local.default"; } >> "$GHOSTTY_LOCAL"
-  echo "→ ghostty config.local had no font-family: appended the Recursive block"
-fi
 
 # ─── theme ────────────────────────────────────────────────────
-# Nothing here: colours for Ghostty, nvim and the rest are rex's job, outside
-# this repo. No versioned config selects a theme.
+# Nothing here: colours are rex's job, outside this repo. No versioned config selects a theme.
 
 # Caps Lock → Option: System Settings → Keyboard → Keyboard Shortcuts →
 # Modifier Keys → Caps Lock = Option ⌥. It is per-device and per-machine, not
@@ -67,10 +42,9 @@ fi
 #
 # skills/ is not symlinked either. ~/.claude/skills is the REAL path where
 # Claude Code reads the user's skills, and its content (the `learned` skill that
-# Claude writes, `codebase-memory` that the binary rewrites on every install) is
+# Claude writes, whatever `/plugin` or a CLI drops there) is
 # 100% per-machine. A symlink into the repo buys nothing, and a `git add -f` or
-# a loosened .gitignore would leak personal state into a public repo. It is a
-# real dir; the codebase-memory-mcp binary creates it if missing.
+# a loosened .gitignore would leak personal state into a public repo.
 #
 # memory/ is NOT symlinked, for a DIFFERENT reason: Claude Code derives the
 # project-id from the REAL path of the directory (e.g. working in ~/dotfiles it
@@ -98,19 +72,10 @@ if command -v brew >/dev/null 2>&1; then
     zoxide
     fzf
     jq                    # required by claude/install/settings.sh
-    gh                    # GitHub CLI — host for the gh-stack extension (bootstrap_gh_stack below)
+    gh                    # GitHub CLI
     ghq                   # clone manager — $GHQ_ROOT tree, and the source the Ctrl+F widget lists
     git-delta
     pyenv
-    neovim
-    tree-sitter-cli       # parser generator used by nvim-treesitter's `main` branch
-    # SQL formatter conform points at for `sql` (<leader>cf). Brew and not
-    # mason-tool-installer like every other formatter: mason installs it into
-    # a pip venv and refuses the system python3 (3.9.6 < the 3.10 it needs),
-    # so the mason route leaves the formatter permanently uninstalled. The
-    # brew bottle carries its own interpreter.
-    sqlfluff
-    imagemagick           # snacks.image converts anything but PNG with `magick`
     lazygit
     # Trigram-indexed grep (microsoft/tgrep). It is NOT an `rg` drop-in — the
     # README says so itself — so nothing here aliases or replaces ripgrep, and
@@ -125,26 +90,11 @@ if command -v brew >/dev/null 2>&1; then
     tgrep
   )
   REQUIRED_CASKS=(
-    ghostty
     1password-cli         # `op` — a cask on Homebrew, not a formula (lives in Caskroom)
-    # Fonts referenced by ghostty/config.local.default, the seed of each
-    # machine's config.local — that file is the source of truth for which one
-    # is primary, not this comment.
-    # The primary (font-family) is Recursive, the variable font
-    # (`font-recursive`), pinned by `font-variation` in the config. NOT a
-    # Nerd Font: its icons fall back into the NF casks below, which are
-    # load-bearing while it is the primary. The other families are
-    # alternatives, each one line away in the config (0xProto resolves as its
-    # "Mono" family; see the typography block there). Paper Mono is NOT a
-    # Nerd Font either: whenever it is the primary, the NF families here stop
-    # being optional coverage and become load-bearing, since Ghostty pulls
-    # every powerline/devicon glyph from them. iA Writer Mono rounds out the
-    # fallback chain (Ghostty falls back to them + bundled JBM NF
-    # automatically). Every font named in the config must be installed by
-    # this list: a font-family pointing at a missing family falls back
-    # silently.
-    # Monaspace is the `-nf` (Nerd Font) build, not the plain cask, so it
-    # ships its own icons instead of leaning on the JBM NF fallback.
+    # Terminal fonts. No config here names one: the terminal picks its own.
+    # Recursive, iA Writer Mono, Intel One Mono, Datatype, Google Sans Code and
+    # Paper Mono are NOT Nerd Fonts; the prompt, eza and lazygit draw icons, so
+    # with one of those as primary the terminal needs an NF family to fall back to.
     font-google-sans-code
     font-0xproto-nerd-font
     font-maple-mono-nf
@@ -156,9 +106,6 @@ if command -v brew >/dev/null 2>&1; then
     font-datatype
     font-lilex-nerd-font
     font-recursive
-    # Ships the 8 static otf AND the variable ttf, so "Paper Mono" registers
-    # twice and Ghostty's CoreText scoring does not prefer the variable face —
-    # the `font-variation` weight in config.ghostty only holds when it wins.
     font-paper-mono
   )
 
@@ -207,10 +154,8 @@ fi
 # AFTER the Homebrew block: settings.sh needs jq.
 install_claude
 
-bootstrap_gh_stack
-
 # ─── tmux: retired ────────────────────────────────────────────
-# tmux/ used to live here: every Ghostty tab started inside it, and it hosted
+# tmux/ used to live here: every terminal tab started inside it, and it hosted
 # craftzdog's tmux-claude-hatch, cloned into tmux/plugins/. What an earlier run
 # left on the machine comes back off: the ~/.config/tmux link, only while it
 # still points into this repo, and the plugin clone, which was untracked and
@@ -236,7 +181,7 @@ fi
 # homebrew/cask nor a tap ships it, only release zips. So it comes from the
 # latest GitHub release, one zip per arch.
 #
-# Guarded on the .app existing, like gh-stack: deliberately NOT convergent —
+# Guarded on the .app existing: deliberately NOT convergent —
 # Mouser checks for its own updates, and bumping the version is the user's
 # call. curl does not set com.apple.quarantine, so there is no Gatekeeper
 # prompt; the Accessibility grant it needs is still a click in System Settings.
@@ -268,25 +213,6 @@ fi
 # Its config is a plain JSON file, and Mouser saves it atomically while keeping
 # a symlinked config.json a symlink, so it is linked like any other config.
 link "$DOTFILES/mouser/config.json" "$HOME/Library/Application Support/Mouser/config.json"
-
-# macOS file associations — open config.ghostty in VS Code (not TextEdit).
-# .ghostty has no registered UTI, so macOS falls back to TextEdit by default.
-# Idempotent: checks whether the entry already exists before adding it.
-# `grep >/dev/null`, not `grep -q`: -q exits on the first match, `defaults`
-# then dies of SIGPIPE, and under pipefail the pipeline reports failure — a
-# false "missing" that would append a duplicate LSHandlers entry.
-if [[ -d "/Applications/Visual Studio Code.app" ]]; then
-  if ! defaults read com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers 2>/dev/null \
-       | grep 'LSHandlerContentTag = ghostty' >/dev/null; then
-    defaults write com.apple.LaunchServices/com.apple.launchservices.secure LSHandlers -array-add \
-      '{LSHandlerContentTag = "ghostty"; LSHandlerContentTagClass = "public.filename-extension"; LSHandlerRoleAll = "com.microsoft.vscode";}'
-    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
-      -r -domain local -domain system -domain user >/dev/null
-    killall lsd 2>/dev/null || true
-    echo "✓ VS Code registered as default app for .ghostty files"
-  fi
-fi
-
 
 echo ""
 echo "✅ Done. Next steps:"
