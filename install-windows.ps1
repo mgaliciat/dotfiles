@@ -14,6 +14,7 @@
 #   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
 #   - the cleanup of codebase-memory-mcp and gh-stack, same story
+#   - the cleanup of the ponytail and andrej-karpathy-skills plugins (twin of plugins.sh)
 #   - the context7 HTTP-endpoint MCP — mechanism 2, credential from an env var
 #   - Nerd Fonts (the ONE stack layer that DOES exist on Windows: Windows
 #     Terminal, unlike zsh — so the fonts install.sh puts on the Mac
@@ -667,8 +668,9 @@ $CbmCache = if ($env:CBM_CACHE_DIR) { $env:CBM_CACHE_DIR } else { Join-Path $env
 foreach ($CbmLeft in @($CbmExe,
                        "$CbmExe.old",
                        (Join-Path $CbmDir ".codebase-memory-mcp-ui"),
-                       (Join-Path $SkillsDir "codebase-memory"),
-                       $CbmCache)) {
+                       $CbmCache) +
+                     @(Get-ChildItem $SkillsDir -Filter "codebase-memory*" -Force -ErrorAction SilentlyContinue |
+                       ForEach-Object { $_.FullName })) {
     if (-not (Test-Path $CbmLeft)) { continue }
     Remove-Item $CbmLeft -Recurse -Force -ErrorAction SilentlyContinue
     if (Test-Path $CbmLeft) {
@@ -780,6 +782,56 @@ if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KE
     }
 } elseif (-not $env:CONTEXT7_API_KEY) {
     Write-Host "i   context7: skipped (no CONTEXT7_API_KEY env var -- setx CONTEXT7_API_KEY <key>)"
+}
+
+# ─── ponytail and andrej-karpathy-skills: retired, and uninstalled ───
+# Twin of the block in plugins.sh. Guarded on the CLI's own lists: `uninstall`
+# and `marketplace remove` exit 1 both when there is nothing to remove and when
+# they fail. TEMPORARY, same terms.
+function Uninstall-ClaudePlugin {
+    param([string]$Plugin, [string]$Label)
+    $Market = ($Plugin -split '@')[1]
+
+    $PluginList = @()
+    [void](Invoke-Native { $null | claude plugin list } ([ref]$PluginList))
+    if (@($PluginList | Where-Object { "$_".Contains($Plugin) }).Count -gt 0) {
+        if ((Invoke-Native { $null | claude plugin uninstall $Plugin -s user }) -eq 0) {
+            Write-Host "OK  ${Label}: plugin uninstalled"
+        } else {
+            Write-Host "!!  could not uninstall $Label -- by hand: claude plugin uninstall $Plugin" -ForegroundColor Yellow
+        }
+    }
+    $MarketList = @()
+    [void](Invoke-Native { $null | claude plugin marketplace list } ([ref]$MarketList))
+    if (@($MarketList | Where-Object { "$_" -match "\s$([regex]::Escape($Market))\s*$" }).Count -gt 0) {
+        if ((Invoke-Native { $null | claude plugin marketplace remove $Market }) -eq 0) {
+            Write-Host "OK  ${Label}: marketplace removed"
+        } else {
+            Write-Host "!!  could not remove its marketplace -- by hand: claude plugin marketplace remove $Market" -ForegroundColor Yellow
+        }
+    }
+}
+
+if (Get-Command claude -ErrorAction SilentlyContinue) {
+    Uninstall-ClaudePlugin "ponytail@ponytail" "ponytail"
+    Uninstall-ClaudePlugin "andrej-karpathy-skills@karpathy-skills" "andrej-karpathy-skills"
+
+    # The CLI leaves the downloaded copies behind, and ponytail's hooks wrote mode
+    # flags and a config dir outside the plugin.
+    $PonyFlags = @(Get-ChildItem $ClaudeDir -Filter ".ponytail-*" -Force -ErrorAction SilentlyContinue |
+                   ForEach-Object { $_.FullName })
+    foreach ($PluginLeft in @((Join-Path $ClaudeDir "plugins\cache\ponytail"),
+                              (Join-Path $ClaudeDir "plugins\cache\karpathy-skills"),
+                              (Join-Path $ClaudeDir "ponytail-modes"),
+                              (Join-Path $env:APPDATA "ponytail")) + $PonyFlags) {
+        if (-not (Test-Path $PluginLeft)) { continue }
+        Remove-Item $PluginLeft -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $PluginLeft) {
+            Write-Host "!!  could not remove $PluginLeft (in use?) -- close Claude Code and re-run" -ForegroundColor Yellow
+        } else {
+            Write-Host "OK  removed $PluginLeft"
+        }
+    }
 }
 
 # No plugins installed right now. Install-ClaudePlugin stays for the next one --

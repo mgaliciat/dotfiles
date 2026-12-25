@@ -52,12 +52,12 @@ endpoint, which has no binary at all.
 It also holds the uninstall of `rtk`, retired: its own `init --global --uninstall` while the
 binary is still there, then a `jq` strip of its hook, the brew formula or `~/.local/bin/rtk`, and
 its config/data dirs, so a re-run converges once the binary is gone. Same for `codebase-memory-mcp` (its own `uninstall`,
-then its hooks, binary, skill and index cache) and `gh-stack` (the `gh` extension and its skill).
+then its hooks, running daemon, binary, skills and index cache) and `gh-stack` (the `gh` extension and its skill).
 
 **3 — `plugins.sh`.** One `marketplace add` + one `install` and the CLI does the rest (including
 writing `extraKnownMarketplaces` / `enabledPlugins`). It is the cheapest way to add new skills or
-hooks. Today: nothing — `ponytail` and `andrej-karpathy-skills` were dropped in aug-2026 and the
-file keeps only the helper.
+hooks. Today it installs nothing. It keeps the install helper, and uninstalls the retired `ponytail`
+and `andrej-karpathy-skills`: plugin, marketplace, cached copy, and ponytail's flags and config.
 Careful in the Windows port: the plugins block has to go **after** the script writes its
 `settings.json`, or you clobber what the CLI just put there.
 

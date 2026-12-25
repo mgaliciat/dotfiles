@@ -48,8 +48,9 @@ per-machine files and the two silent guards.
    - installs the missing Homebrew formulae and casks (fonts included);
    - configures Claude Code: `settings.json` keys (additive, guarded), the
      `CLAUDE.md` / statusline / hook symlinks and the `context7` MCP endpoint;
-     and takes `rtk`, `codebase-memory-mcp` and `gh-stack` back off a machine an
-     earlier version put them on (hooks, binaries, skills, data dirs);
+     and takes `rtk`, `codebase-memory-mcp`, `gh-stack` and the `ponytail` and
+     `andrej-karpathy-skills` plugins back off a machine an earlier version put
+     them on (hooks, binaries, skills, data dirs);
    - takes tmux back off a machine an earlier version set it up on: the
      `~/.config/tmux` link and the tmux-claude-hatch clone (the formula stays);
    - installs Mouser and links its config.
@@ -123,6 +124,7 @@ readlink ~/.claude/CLAUDE.md ~/.claude/hooks/no-bash-edits.py
 ls ~/.claude/skills/logbook 2>/dev/null                             # prints nothing: retired, the run unlinks it
 claude mcp list                                                     # context7
 command -v rtk codebase-memory-mcp                                  # prints nothing: retired, the run uninstalls them
+claude plugin list | grep -E 'ponytail|karpathy'                    # prints nothing: retired, same
 tgrep --version                                                     # brew formula; index/serve are per-repo, opt-in
 ```
 

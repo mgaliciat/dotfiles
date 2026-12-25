@@ -68,7 +68,8 @@ fallback for symlinks, and scoop refuses to run under it.
    - takes `rtk` back off if an earlier run installed it: its hook, `%LOCALAPPDATA%\Programs\rtk`
      and its user PATH entry, its config and data dirs;
    - same for `codebase-memory-mcp` (MCP server, hooks, binary, skill, index
-     cache) and `gh-stack` (extension and skill);
+     cache), `gh-stack` (extension and skill) and the `ponytail` and
+     `andrej-karpathy-skills` plugins (with their marketplaces);
    - `tgrep` from its release zip into `%LOCALAPPDATA%\Programs\tgrep`, added to
      the user PATH. No hash check: the release's `checksums.txt` lists only the
      `.tar.gz` assets, never the Windows `.zip`;

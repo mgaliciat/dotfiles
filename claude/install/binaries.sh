@@ -93,6 +93,7 @@ unset _rtk_dirs _rtk_dir
 # ever read by the binary. TEMPORARY: delete once every machine has run this
 # version.
 if command -v codebase-memory-mcp >/dev/null 2>&1; then
+  codebase-memory-mcp daemon stop >/dev/null 2>&1 </dev/null || true
   if codebase-memory-mcp uninstall -y >/dev/null 2>&1 </dev/null; then
     echo "✓ codebase-memory-mcp: its own uninstall ran (MCP server, hooks, skill)"
   else
@@ -118,8 +119,16 @@ if [[ -f "${SETTINGS:-}" ]] && jq -e '[.hooks[]?[]?.hooks[]?.command // "" | sel
     "could not strip the codebase-memory-mcp hooks — settings.json left untouched"
 fi
 rm -f "$HOME"/.claude/hooks/cbm-*
+# The shared daemon outlives its binary, so a machine where the binary is
+# already gone can still be running it. Anchored on argv[0]: a path that merely
+# contains the name (an editor, a clone of the project) does not match.
+if pkill -u "$(id -u)" -f '^([^ ]*/)?codebase-memory-mcp( |$)' 2>/dev/null; then
+  echo "✓ codebase-memory-mcp: running processes stopped"
+fi
+# Every skill of its family, not only the current single one: a glob that
+# matches nothing stays literal and fails the -e test.
 for _cbm_left in "$HOME/.local/bin/codebase-memory-mcp" \
-                 "$HOME/.claude/skills/codebase-memory" \
+                 "$HOME"/.claude/skills/codebase-memory* \
                  "${CBM_CACHE_DIR:-$HOME/.cache/codebase-memory-mcp}"; do
   if [[ -e "$_cbm_left" || -L "$_cbm_left" ]]; then
     rm -rf "$_cbm_left"
