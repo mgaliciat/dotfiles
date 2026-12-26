@@ -75,10 +75,6 @@ CLAUDE.local.md
 .windsurf/
 .continue/
 
-# Search index caches — rebuilt from the tree, machine-local, and big
-# (8 MB on a 594-file repo). tgrep drops one in every directory it indexes.
-.tgrep/
-
 # Local specs / research (not pushed to the repo)
 docs/specs/
 docs/research/
