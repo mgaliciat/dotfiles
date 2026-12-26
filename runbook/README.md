@@ -28,7 +28,7 @@ installers do not create any of these.
 | File | Holds | Who reads it |
 |---|---|---|
 | `~/.gitconfig` + `~/.gitconfig.local` | git identity, signing key, 1Password vault, `core.editor`, `pull.rebase` and `core.excludesfile` (which turns on the linked `~/.gitignore_global`) | git, and lazygit for `pull.rebase` |
-| `~/.zshenv.local` | secrets and tokens as `export` lines (`CONTEXT7_API_KEY`) | every zsh, and the installers |
+| `~/.zshenv.local` | secrets and tokens as `export` lines | every zsh |
 | `~/.zshrc.local` | aliases and functions for this machine only | interactive zsh |
 | `~/.zprofile.local` | login-shell setup for this machine only (OrbStack's init line) | login zsh, after the PATH is re-applied |
 | `~/.claude/claude-api.env` | the API-gateway credential (`ANTHROPIC_BASE_URL=…`, `chmod 600`) | `claude --api`, `code --api` |
@@ -36,19 +36,6 @@ installers do not create any of these.
 
 On native Windows the shell files do not exist; the secrets are Windows user
 environment variables set with `setx` (see `windows.md`).
-
-**Order matters on a fresh machine.** Two guards in the installers skip
-silently when their input is missing, and a second run is the only fix:
-
-1. **Install Claude Code first.** The `context7` registration is guarded on
-   `claude` being on PATH. No binary, no registration, no error.
-2. **Write the secrets first.** The same registrations are guarded on their env
-   vars. A missing var prints a `→ skipped` line and moves on. On mac/Linux that
-   means `~/.zshenv.local` exists *and* has been sourced in the shell that runs
-   the installer (`exec zsh`, or a new terminal).
-
-Neither is a failure of the installer — re-running it once the inputs exist
-converges. It is simply cheaper to do it in one pass.
 
 ## Reading installer output
 

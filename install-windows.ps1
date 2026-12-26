@@ -14,7 +14,8 @@
 #   - the cleanup of the retired logbook plugin: its links and its PostToolUse hook
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
 #   - the cleanup of codebase-memory-mcp and gh-stack, same story
-#   - the context7 HTTP-endpoint MCP — mechanism 2, credential from an env var
+#   - the cleanup of the ponytail and andrej-karpathy-skills plugins (twin of plugins.sh)
+#   - the cleanup of the context7 MCP endpoint (twin of binaries.sh)
 #   - Nerd Fonts (the ONE stack layer that DOES exist on Windows: Windows
 #     Terminal, unlike zsh — so the fonts install.sh puts on the Mac
 #     are useful here too). Maple + Monaspace via scoop; PlemolJP by direct
@@ -667,8 +668,9 @@ $CbmCache = if ($env:CBM_CACHE_DIR) { $env:CBM_CACHE_DIR } else { Join-Path $env
 foreach ($CbmLeft in @($CbmExe,
                        "$CbmExe.old",
                        (Join-Path $CbmDir ".codebase-memory-mcp-ui"),
-                       (Join-Path $SkillsDir "codebase-memory"),
-                       $CbmCache)) {
+                       $CbmCache) +
+                     @(Get-ChildItem $SkillsDir -Filter "codebase-memory*" -Force -ErrorAction SilentlyContinue |
+                       ForEach-Object { $_.FullName })) {
     if (-not (Test-Path $CbmLeft)) { continue }
     Remove-Item $CbmLeft -Recurse -Force -ErrorAction SilentlyContinue
     if (Test-Path $CbmLeft) {
@@ -764,22 +766,63 @@ function Install-ClaudePlugin {
     }
 }
 
-# ─── context7 MCP (mechanism 2 — twin of binaries.sh) ───────────
-# Hosted HTTP server (current library docs) — register the endpoint, no binary.
-# Key from the ENVIRONMENT (a Windows user env var: `setx CONTEXT7_API_KEY <key>`),
-# never the repo. Header is `CONTEXT7_API_KEY: <key>`, not Authorization/Bearer.
-# No key -> skip cleanly. Idempotent via `claude mcp get`; a ROTATED key needs
-# `claude mcp remove context7 -s user` first.
-if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KEY) {
-    if ((Invoke-Native { claude mcp get context7 }) -eq 0) {
-        Write-Host "OK  context7: already registered"
-    } elseif ((Invoke-Native { $null | claude mcp add --transport http context7 https://mcp.context7.com/mcp -s user --header "CONTEXT7_API_KEY: $env:CONTEXT7_API_KEY" }) -eq 0) {
-        Write-Host "OK  context7: MCP server registered (user scope)"
-    } else {
-        Write-Host "!!  context7 registration failed -- check by hand (claude mcp add ...)" -ForegroundColor Yellow
+# ─── context7: retired, and unregistered (twin of binaries.sh) ──
+# Only an endpoint in ~/.claude.json (user scope). `mcp remove` exits non-zero
+# when there is none, so it stays silent. The CONTEXT7_API_KEY user env var is
+# left for you to delete. TEMPORARY, same terms.
+if ((Get-Command claude -ErrorAction SilentlyContinue) -and
+    (Invoke-Native { $null | claude mcp remove context7 -s user }) -eq 0) {
+    Write-Host "OK  context7: MCP server unregistered"
+}
+
+# ─── ponytail and andrej-karpathy-skills: retired, and uninstalled ───
+# Twin of the block in plugins.sh. Guarded on the CLI's own lists: `uninstall`
+# and `marketplace remove` exit 1 both when there is nothing to remove and when
+# they fail. TEMPORARY, same terms.
+function Uninstall-ClaudePlugin {
+    param([string]$Plugin, [string]$Label)
+    $Market = ($Plugin -split '@')[1]
+
+    $PluginList = @()
+    [void](Invoke-Native { $null | claude plugin list } ([ref]$PluginList))
+    if (@($PluginList | Where-Object { "$_".Contains($Plugin) }).Count -gt 0) {
+        if ((Invoke-Native { $null | claude plugin uninstall $Plugin -s user }) -eq 0) {
+            Write-Host "OK  ${Label}: plugin uninstalled"
+        } else {
+            Write-Host "!!  could not uninstall $Label -- by hand: claude plugin uninstall $Plugin" -ForegroundColor Yellow
+        }
     }
-} elseif (-not $env:CONTEXT7_API_KEY) {
-    Write-Host "i   context7: skipped (no CONTEXT7_API_KEY env var -- setx CONTEXT7_API_KEY <key>)"
+    $MarketList = @()
+    [void](Invoke-Native { $null | claude plugin marketplace list } ([ref]$MarketList))
+    if (@($MarketList | Where-Object { "$_" -match "\s$([regex]::Escape($Market))\s*$" }).Count -gt 0) {
+        if ((Invoke-Native { $null | claude plugin marketplace remove $Market }) -eq 0) {
+            Write-Host "OK  ${Label}: marketplace removed"
+        } else {
+            Write-Host "!!  could not remove its marketplace -- by hand: claude plugin marketplace remove $Market" -ForegroundColor Yellow
+        }
+    }
+}
+
+if (Get-Command claude -ErrorAction SilentlyContinue) {
+    Uninstall-ClaudePlugin "ponytail@ponytail" "ponytail"
+    Uninstall-ClaudePlugin "andrej-karpathy-skills@karpathy-skills" "andrej-karpathy-skills"
+
+    # The CLI leaves the downloaded copies behind, and ponytail's hooks wrote mode
+    # flags and a config dir outside the plugin.
+    $PonyFlags = @(Get-ChildItem $ClaudeDir -Filter ".ponytail-*" -Force -ErrorAction SilentlyContinue |
+                   ForEach-Object { $_.FullName })
+    foreach ($PluginLeft in @((Join-Path $ClaudeDir "plugins\cache\ponytail"),
+                              (Join-Path $ClaudeDir "plugins\cache\karpathy-skills"),
+                              (Join-Path $ClaudeDir "ponytail-modes"),
+                              (Join-Path $env:APPDATA "ponytail")) + $PonyFlags) {
+        if (-not (Test-Path $PluginLeft)) { continue }
+        Remove-Item $PluginLeft -Recurse -Force -ErrorAction SilentlyContinue
+        if (Test-Path $PluginLeft) {
+            Write-Host "!!  could not remove $PluginLeft (in use?) -- close Claude Code and re-run" -ForegroundColor Yellow
+        } else {
+            Write-Host "OK  removed $PluginLeft"
+        }
+    }
 }
 
 # No plugins installed right now. Install-ClaudePlugin stays for the next one --

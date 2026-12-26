@@ -47,17 +47,17 @@ one script used to leave the other platform silently behind. The rationale for w
 of each list, and the merge semantics above, are in that file's `_comment`.
 
 **2 — `binaries.sh`.** You install the binary (brew / curl) and run *its* setup command, which is
-the one that writes hooks, MCP servers and skills into `~/.claude/`. Today: only the `context7`
-endpoint, which has no binary at all.
-It also holds the uninstall of `rtk`, retired: its own `init --global --uninstall` while the
+the one that writes hooks, MCP servers and skills into `~/.claude/`. Today it installs
+nothing. It holds the uninstall of `rtk`, retired: its own `init --global --uninstall` while the
 binary is still there, then a `jq` strip of its hook, the brew formula or `~/.local/bin/rtk`, and
 its config/data dirs, so a re-run converges once the binary is gone. Same for `codebase-memory-mcp` (its own `uninstall`,
-then its hooks, binary, skill and index cache) and `gh-stack` (the `gh` extension and its skill).
+then its hooks, running daemon, binary, skills and index cache), `gh-stack` (the `gh` extension and its skill)
+and `context7` (its MCP registration).
 
 **3 — `plugins.sh`.** One `marketplace add` + one `install` and the CLI does the rest (including
 writing `extraKnownMarketplaces` / `enabledPlugins`). It is the cheapest way to add new skills or
-hooks. Today: nothing — `ponytail` and `andrej-karpathy-skills` were dropped in aug-2026 and the
-file keeps only the helper.
+hooks. Today it installs nothing. It keeps the install helper, and uninstalls the retired `ponytail`
+and `andrej-karpathy-skills`: plugin, marketplace, cached copy, and ponytail's flags and config.
 Careful in the Windows port: the plugins block has to go **after** the script writes its
 `settings.json`, or you clobber what the CLI just put there.
 

@@ -14,8 +14,7 @@ per-machine files and the two silent guards.
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   ```
 
-- **Claude Code** installed and on PATH, if you want the `context7` MCP server
-  registered on the first pass. Neither installer installs it.
+- **Claude Code**. Neither installer installs it.
 - **1Password** running, only if this machine signs commits through
   `op-ssh-sign`. Unrelated to the installer; it bites on the first `git commit`.
 - **Rust toolchain via rustup**, only for Rust work — the installer never
@@ -23,16 +22,7 @@ per-machine files and the two silent guards.
 
 ## First install
 
-1. Secrets in place, so the installer sees them (see the folder README):
-
-   ```bash
-   cat > ~/.zshenv.local <<'EOF'
-   export CONTEXT7_API_KEY="…"
-   EOF
-   source ~/.zshenv.local
-   ```
-
-2. Clone and run. Any path works (the scripts locate themselves); `~/dotfiles`
+1. Clone and run. Any path works (the scripts locate themselves); `~/dotfiles`
    is the convention the docs assume.
 
    ```bash
@@ -47,9 +37,10 @@ per-machine files and the two silent guards.
      and drops the links of the retired Ghostty and nvim configs (the apps stay);
    - installs the missing Homebrew formulae and casks (fonts included);
    - configures Claude Code: `settings.json` keys (additive, guarded), the
-     `CLAUDE.md` / statusline / hook symlinks and the `context7` MCP endpoint;
-     and takes `rtk`, `codebase-memory-mcp` and `gh-stack` back off a machine an
-     earlier version put them on (hooks, binaries, skills, data dirs);
+     `CLAUDE.md` / statusline / hook symlinks,
+     and takes `rtk`, `codebase-memory-mcp`, `gh-stack`, `context7` and the `ponytail` and
+     `andrej-karpathy-skills` plugins back off a machine an earlier version put
+     them on (hooks, binaries, skills, data dirs);
    - takes tmux back off a machine an earlier version set it up on: the
      `~/.config/tmux` link and the tmux-claude-hatch clone (the formula stays);
    - installs Mouser and links its config.
@@ -73,7 +64,7 @@ per-machine files and the two silent guards.
    revert the repo file, and turn off that tool's automatic shell setup if it
    has one, or the line comes back.
 
-3. Bring the per-machine git config: `~/.gitconfig` with an `[include]` of
+2. Bring the per-machine git config: `~/.gitconfig` with an `[include]` of
    `~/.gitconfig.local` as its **last** line, identity and signing in the
    `.local`. Neither file is in the repo.
 
@@ -96,7 +87,7 @@ per-machine files and the two silent guards.
    an interactive rebase open — lazygit itself no longer depends on it, it
    states `os.editPreset` outright.
 
-4. If this machine talks to an API gateway:
+3. If this machine talks to an API gateway:
 
    ```bash
    install -m 600 /dev/null ~/.claude/claude-api.env
@@ -109,9 +100,9 @@ per-machine files and the two silent guards.
    Real `ANTHROPIC_*` names, passed through verbatim. `ANTHROPIC_BASE_URL` is
    the one required key; without it `claude --api` refuses to launch.
 
-5. `exec zsh`.
+4. `exec zsh`.
 
-6. **Caps Lock → Option**: System Settings → Keyboard → Keyboard Shortcuts →
+5. **Caps Lock → Option**: System Settings → Keyboard → Keyboard Shortcuts →
    Modifier Keys. Per device, not in the repo. Do not use Karabiner for this on
    a Latin American layout — it swaps `<>` with `|°`.
 
@@ -121,8 +112,9 @@ per-machine files and the two silent guards.
 readlink ~/.zshrc ~/.zprofile ~/.local/bin/claude-api-env   # all into the repo
 readlink ~/.claude/CLAUDE.md ~/.claude/hooks/no-bash-edits.py
 ls ~/.claude/skills/logbook 2>/dev/null                             # prints nothing: retired, the run unlinks it
-claude mcp list                                                     # context7
+claude mcp list | grep -E 'context7|codebase-memory'                # prints nothing: retired, the run unregisters them
 command -v rtk codebase-memory-mcp                                  # prints nothing: retired, the run uninstalls them
+claude plugin list | grep -E 'ponytail|karpathy'                    # prints nothing: retired, same
 tgrep --version                                                     # brew formula; index/serve are per-repo, opt-in
 ```
 
@@ -136,13 +128,7 @@ Then the reload table in the folder README.
 
 ## Troubleshooting
 
-- **`→ context7: skipped`.** The env var was not
-  in the shell that ran the installer. Add it to `~/.zshenv.local`, `exec zsh`,
-  re-run.
-- **Rotated token.** `claude mcp add` errors if the name exists, so the
-  installer will report "already registered" with the old header. Remove first:
-  `claude mcp remove context7 -s user`, then re-run.
-- **`claude --api` says the env file is missing.** Step 4 above. The path can be
+- **`claude --api` says the env file is missing.** Step 3 above. The path can be
   overridden with `CLAUDE_API_ENV_FILE` for a second gateway.
 - **`git commit` fails with "1Password: Could not connect to socket".** The
   1Password app is not running (the browser helper alone is not enough):
