@@ -6,7 +6,7 @@ General working rules that hold in **every** project — unlike a per-project `C
 
 **All generated code and all of its documentation is English**, in every project and regardless of the language we're talking in. That covers identifiers (variables, functions, classes, files), comments, docstrings, commit messages, READMEs and any prose that ships *inside* the repo. Chat replies follow the user's language — this rule is about what lands on disk, not about how we talk.
 
-Why: code outlives the conversation that produced it, gets read by people (and tools) who never saw that conversation, and a codebase with mixed-language identifiers is the worst of both. When an existing project is already written in another language, match that project — consistency inside one repo beats this default.
+When an existing project is already written in another language, match that project — consistency inside one repo beats this default.
 
 ## Don't narrate the code in comments
 
@@ -22,12 +22,8 @@ Specifically, never write:
 
 Same rule for prose: don't add a README, a summary file, or a doc block that nobody asked for. Answer in chat instead.
 
-Why: comments that repeat the code are not neutral, they rot. The code changes and the comment doesn't, so the file ends up asserting two different things and the reader has to work out which one is lying. Density also trains the eye to skip comments entirely, which means the *one* comment that mattered — the reason this lock is taken before that one — gets skipped with the rest. And edit-narrating comments are the worst case of it: they're stale the moment the next change lands, and they document the conversation instead of the program.
-
 **A repo's own convention wins** — same precedence as the English-only rule above. When the surrounding code carries dense *why* comments on purpose, and says so, match it. Matching an existing style is not the same as adding narration: the bullets above stay banned everywhere.
 
 ## A down MCP is never worked around
 
-If a server's tools aren't available in the session, reaching that service by any other route is **forbidden** — no `curl` against its endpoint, no hand-rolled JSON-RPC handshakes, no touching the files behind it. Say the MCP isn't active and stop; the user reconnects it with `/mcp`.
-
-`claude mcp list` can report "Connected" while the tools were never registered in the session — the real test is whether `ToolSearch` finds them.
+If a server's tools aren't available in the session (`ToolSearch` doesn't find them, whatever `claude mcp list` says), reaching that service by any other route is **forbidden**: no `curl`, no hand-rolled JSON-RPC, no touching the files behind it. Say the MCP isn't active and stop; the user reconnects it with `/mcp`.
