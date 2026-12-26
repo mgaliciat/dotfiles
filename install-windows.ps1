@@ -15,7 +15,7 @@
 #   - the cleanup of rtk, which an earlier version installed (twin of binaries.sh)
 #   - the cleanup of codebase-memory-mcp and gh-stack, same story
 #   - the cleanup of the ponytail and andrej-karpathy-skills plugins (twin of plugins.sh)
-#   - the context7 HTTP-endpoint MCP — mechanism 2, credential from an env var
+#   - the cleanup of the context7 MCP endpoint (twin of binaries.sh)
 #   - Nerd Fonts (the ONE stack layer that DOES exist on Windows: Windows
 #     Terminal, unlike zsh — so the fonts install.sh puts on the Mac
 #     are useful here too). Maple + Monaspace via scoop; PlemolJP by direct
@@ -766,22 +766,13 @@ function Install-ClaudePlugin {
     }
 }
 
-# ─── context7 MCP (mechanism 2 — twin of binaries.sh) ───────────
-# Hosted HTTP server (current library docs) — register the endpoint, no binary.
-# Key from the ENVIRONMENT (a Windows user env var: `setx CONTEXT7_API_KEY <key>`),
-# never the repo. Header is `CONTEXT7_API_KEY: <key>`, not Authorization/Bearer.
-# No key -> skip cleanly. Idempotent via `claude mcp get`; a ROTATED key needs
-# `claude mcp remove context7 -s user` first.
-if ((Get-Command claude -ErrorAction SilentlyContinue) -and $env:CONTEXT7_API_KEY) {
-    if ((Invoke-Native { claude mcp get context7 }) -eq 0) {
-        Write-Host "OK  context7: already registered"
-    } elseif ((Invoke-Native { $null | claude mcp add --transport http context7 https://mcp.context7.com/mcp -s user --header "CONTEXT7_API_KEY: $env:CONTEXT7_API_KEY" }) -eq 0) {
-        Write-Host "OK  context7: MCP server registered (user scope)"
-    } else {
-        Write-Host "!!  context7 registration failed -- check by hand (claude mcp add ...)" -ForegroundColor Yellow
-    }
-} elseif (-not $env:CONTEXT7_API_KEY) {
-    Write-Host "i   context7: skipped (no CONTEXT7_API_KEY env var -- setx CONTEXT7_API_KEY <key>)"
+# ─── context7: retired, and unregistered (twin of binaries.sh) ──
+# Only an endpoint in ~/.claude.json (user scope). `mcp remove` exits non-zero
+# when there is none, so it stays silent. The CONTEXT7_API_KEY user env var is
+# left for you to delete. TEMPORARY, same terms.
+if ((Get-Command claude -ErrorAction SilentlyContinue) -and
+    (Invoke-Native { $null | claude mcp remove context7 -s user }) -eq 0) {
+    Write-Host "OK  context7: MCP server unregistered"
 }
 
 # ─── ponytail and andrej-karpathy-skills: retired, and uninstalled ───

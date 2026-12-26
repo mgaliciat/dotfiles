@@ -19,8 +19,7 @@ Read [`README.md`](README.md) in this folder first for the two silent guards.
   Administrator), symlinks fail and the script **copies** the files instead,
   warning on screen. Copies work today but a `git pull` no longer propagates
   until you enable Developer Mode and re-run.
-- **Claude Code** on PATH, if you want the `context7` MCP server registered on
-  the first pass.
+- **Claude Code**. The script does not install it.
 - **Windows Terminal**, for the font and keybinding blocks. Absent, they
   skip.
 - Optional: **scoop** (for the Nerd Fonts — install it in a *non-admin* shell,
@@ -31,15 +30,7 @@ fallback for symlinks, and scoop refuses to run under it.
 
 ## First install
 
-1. Secrets as **user environment variables**. There is no `~/.zshenv.local`
-   here. `setx` writes the registry, not the current session, so open a **new**
-   terminal afterwards.
-
-   ```powershell
-   setx CONTEXT7_API_KEY "…"
-   ```
-
-2. Clone and run, in the new terminal:
+1. Clone and run:
 
    ```powershell
    git clone https://github.com/mgaliciat/dotfiles.git $HOME\dotfiles
@@ -73,8 +64,7 @@ fallback for symlinks, and scoop refuses to run under it.
    - `tgrep` from its release zip into `%LOCALAPPDATA%\Programs\tgrep`, added to
      the user PATH. No hash check: the release's `checksums.txt` lists only the
      `.tar.gz` assets, never the Windows `.zip`;
-   - registers the `context7` MCP endpoint from the env
-     vars;
+   - unregisters the retired `context7` MCP endpoint;
    - Nerd Fonts: Maple Mono NF and Monaspace NF via scoop, PlemolJP Console NF
      by direct download (per-user registry entry, no logout needed);
    - in Windows Terminal, the font `$WtFont` at weight `$WtFontWeight` and size `$WtFontSize` with
@@ -86,13 +76,13 @@ fallback for symlinks, and scoop refuses to run under it.
      `$WtAppearance` is **additive-only**: a key already present in
      `profiles.defaults` is reported and left alone.
 
-3. Bring the per-machine `~\.gitconfig` (identity, signing). Not versioned.
+2. Bring the per-machine `~\.gitconfig` (identity, signing). Not versioned.
    Set `git config --global pull.rebase true` and
    `git config --global core.excludesfile ~/.gitignore_global` here too (the
    installer links the file; this key is what makes git read it). `core.editor`
    is whatever editor this box actually has.
 
-4. **Restart the terminal** (PATH changed) and **restart Claude Code**.
+3. **Restart the terminal** (PATH changed) and **restart Claude Code**.
 
 ## Verify
 
@@ -153,9 +143,6 @@ If a mac/Linux change looks missing here, that is where to look.
   which is why the blur is what gets written.
 - **Scrollback stops at 32767 lines.** That is `historySize`'s documented
   maximum.
-- **`i context7: skipped`.** The `setx` var is
-  not visible in this terminal — it predates it. Open a new one, re-run.
-- **Rotated token.** `claude mcp remove context7 -s user`, then re-run.
 - **A skill dir shows up twice or as `.backup`.** An old copy from a
   no-Developer-Mode run. Delete the `.backup.<ts>` directory under
   `~\.claude\skills\`; re-runs do not create new ones.

@@ -16,8 +16,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
   when it gets there.
 - `git` and `curl` to clone and to fetch the release binaries. `apt-get install
   git curl` if the image is bare.
-- **Claude Code** on PATH before the run, if you want the `context7` MCP
-  server registered on the first pass.
+- **Claude Code**. The installer does not install it.
 - **`gh` (GitHub CLI)** comes from apt only on Ubuntu 23.10+ / Debian 13. Older
   releases: install it from GitHub's apt repo first, or go
   without it.
@@ -26,18 +25,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
 
 ## First install
 
-1. Secrets in place so the installer sees them:
-
-   ```bash
-   cat > ~/.zshenv.local <<'EOF'
-   export CONTEXT7_API_KEY="…"
-   EOF
-   source ~/.zshenv.local
-   ```
-
-   This is bash at this point — `source` works the same.
-
-2. Clone and run:
+1. Clone and run:
 
    ```bash
    git clone https://github.com/mgaliciat/dotfiles.git ~/dotfiles
@@ -62,7 +50,7 @@ Windows side, so also run [`windows.md`](windows.md) there.
    - `chsh -s $(which zsh)` if zsh is not the login shell. It may ask for your
      password; it takes effect on the **next login**, not the current shell.
 
-3. Per-machine git config: `~/.gitconfig` with `[include] path = ~/.gitconfig.local`
+2. Per-machine git config: `~/.gitconfig` with `[include] path = ~/.gitconfig.local`
    as its last line; identity and signing in the `.local`. Plus the three keys the
    repo leans on and cannot ship (same as macOS):
 
@@ -72,14 +60,14 @@ Windows side, so also run [`windows.md`](windows.md) there.
    git config --global core.excludesfile ~/.gitignore_global
    ```
 
-4. Optional gateway file, same as macOS:
+3. Optional gateway file, same as macOS:
 
    ```bash
    install -m 600 /dev/null ~/.claude/claude-api.env
    printf 'ANTHROPIC_BASE_URL=https://<gateway>\nANTHROPIC_AUTH_TOKEN=…\n' >> ~/.claude/claude-api.env
    ```
 
-5. `exec zsh`.
+4. `exec zsh`.
 
 ### WSL2 extras
 
@@ -129,9 +117,6 @@ remove it from `~/.local/bin` and re-run.
   pyenv itself. Building a Python needs the build dependencies pyenv
   documents (libssl-dev, zlib1g-dev, libbz2-dev, libreadline-dev, libsqlite3-dev,
   libffi-dev, liblzma-dev…) — apt-get them, then retry.
-- **`→ context7: skipped`.** Env var not in the
-  shell that ran the installer. Fix `~/.zshenv.local`, `exec zsh`, re-run.
-- **Rotated token.** `claude mcp remove <name> -s user`, then re-run.
 - **`⚠️ rtk is still on PATH`.** rtk is retired and the run removes the copy
   its curl installer put in `~/.local/bin`. One it reports is from somewhere
   else (cargo, a package): uninstall it with whatever put it there.

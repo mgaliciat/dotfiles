@@ -6,6 +6,8 @@
 # skills) and handles its own idempotence. We do not touch settings.json here;
 # that is mechanism 1 (settings.sh).
 #
+# Right now it installs nothing: every block below takes a retired tool back off.
+#
 # Sourced by install.sh and install-linux.sh — NOT a standalone executable.
 # It goes AFTER settings.sh, whose `$SETTINGS` and `_settings_*` helpers it uses.
 #
@@ -161,44 +163,14 @@ if [[ -e "$HOME/.claude/skills/gh-stack" || -L "$HOME/.claude/skills/gh-stack" ]
   echo "✓ gh-stack: skill removed"
 fi
 
-# ─── context7 (up-to-date library docs MCP) ───────────────────
-# Hosted HTTP server — nothing to install, no binary, no local port: we only
-# register the endpoint. It injects current docs for the library you are using,
-# which is what kills the "invented API signature" failure on libs the model
-# knows poorly. Doc: https://github.com/upstash/context7
-#
-# The key is read from the ENVIRONMENT, never from the repo: it lives in
-# ~/.zshenv.local (per-machine secrets, gitignored) and this repo is PUBLIC.
-# Hence the guard: a machine with no key simply skips this — install.sh must not
-# fail there. Do NOT "helpfully" default the key to an empty string; that
-# registers the server with a broken header and it fails at call time, which is
-# much harder to diagnose than a server that is plainly absent.
-#
-# `--scope user` is load-bearing: the CLI default is `local`, which scopes the
-# server to the CURRENT directory's project entry in ~/.claude.json — it would
-# work while running install.sh from the dotfiles repo and be invisible from
-# every other project. `user` is the one that means "all projects".
-#
-# The registration lands in ~/.claude.json (per-machine, not versioned, not
-# symlinked — same treatment as settings.json), so the key never reaches git.
-#
-# NOTE the upstream install path is `npx ctx7 setup`, which we deliberately do
-# NOT use: it does interactive OAuth, and an installer that blocks on a browser
-# prompt is the `</dev/null` footgun all over again — except here there is no
-# default to fall through to. Registering the endpoint by hand is equivalent.
-#
-# Idempotence is ours: `claude mcp add` errors out if the name already exists.
-# Guarding on absence also means a ROTATED key is not picked up by a re-run —
-# for that, `claude mcp remove context7 -s user` first, then re-run install.sh.
-if command -v claude >/dev/null 2>&1 && [[ -n "${CONTEXT7_API_KEY:-}" ]]; then
-  if claude mcp get context7 >/dev/null 2>&1; then
-    echo "✓ context7: already registered"
-  elif claude mcp add --transport http context7 https://mcp.context7.com/mcp \
-      --scope user --header "CONTEXT7_API_KEY: $CONTEXT7_API_KEY" >/dev/null 2>&1 </dev/null; then
-    echo "✓ context7: MCP server registered (user scope)"
-  else
-    echo "⚠️  context7 registration failed — check by hand (claude mcp add ...)"
-  fi
-elif [[ -z "${CONTEXT7_API_KEY:-}" ]]; then
-  echo "→ context7: skipped (no CONTEXT7_API_KEY — add it to ~/.zshenv.local)"
+# ─── context7: retired, and unregistered ──────────────────────
+# The hosted docs MCP: only an endpoint in ~/.claude.json (user scope), so there
+# is no binary or data to clean. No `mcp get` guard: that one also finds a
+# project's own context7, which is not ours to touch, while this exits non-zero
+# and stays silent when the user scope has none. CONTEXT7_API_KEY lives in
+# ~/.zshenv.local, which no installer edits: delete that line by hand.
+# TEMPORARY: delete once every machine has run this version.
+if command -v claude >/dev/null 2>&1 \
+   && claude mcp remove context7 -s user >/dev/null 2>&1 </dev/null; then
+  echo "✓ context7: MCP server unregistered"
 fi
