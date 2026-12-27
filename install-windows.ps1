@@ -34,9 +34,8 @@
 #
 # What is still deliberately ABSENT vs install.sh, and why: zsh
 # and its symlinks (does not run natively), the shell tools behind their aliases
-# (eza/bat/fd/gomi/zoxide/fzf — no zsh to alias them from), 1password-cli
-# (nothing in this repo references `op`), the scripts/ tools install.sh puts on
-# ~/.local/bin (claude-api-env, claude-wt: bash scripts, and claude-wt's
+# (eza/bat/fd/gomi/zoxide/fzf — no zsh to alias them from), the scripts/
+# tools install.sh puts on ~/.local/bin (claude-api-env, claude-wt: bash scripts, and claude-wt's
 # picker is fzf; WSL2 gets both from install-linux.sh), and the
 # rest of install.sh's fonts (the ones below are what Windows Terminal needs).
 #
@@ -110,21 +109,6 @@ function Invoke-Native {
         return 1
     }
     finally { $ErrorActionPreference = $NativePrevEap }
-}
-
-# Append $Dir to the user PATH (persistent) and to this process's PATH, once.
-# Compared entry by entry, not as a substring of the whole string: `-like "*$Dir*"`
-# would match `...\tgrep` inside `...\tgrep2` and read `[` in a path as a wildcard. An
-# empty user PATH must not become ";<dir>" either -- hence the join over the
-# non-empty entries.
-function Add-UserPath {
-    param([string]$Dir)
-    $Entries = @([Environment]::GetEnvironmentVariable("PATH", "User") -split ';' | Where-Object { $_ })
-    if ($Entries | Where-Object { $_.TrimEnd('\') -eq $Dir.TrimEnd('\') }) { return }
-    $NewUserPath = (@($Entries) + $Dir) -join ';'
-    [Environment]::SetEnvironmentVariable("PATH", $NewUserPath, "User")
-    $env:PATH = "$env:PATH;$Dir"
-    Write-Host "OK  $Dir added to the user PATH"
 }
 
 function Set-DotfileSymlink {
@@ -580,8 +564,8 @@ foreach ($RtkFile in @((Join-Path $ClaudeDir "RTK.md"),
 }
 
 # The binary dir this script created, and its user PATH entry (compared entry by
-# entry, for the reason Add-UserPath gives). An rtk elsewhere on PATH (winget,
-# cargo) was not put there by this repo: reported and left alone.
+# entry: `-like "*$RtkDir*"` would also match a longer sibling path). An rtk
+# elsewhere on PATH (winget, cargo) was not put there by this repo: reported and left alone.
 if (Test-Path $RtkDir) {
     Remove-Item $RtkDir -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host "OK  rtk: removed $RtkDir"
@@ -677,61 +661,6 @@ foreach ($CbmLeft in @($CbmExe,
         Write-Host "!!  codebase-memory-mcp: could not remove $CbmLeft (in use?) -- close Claude Code and re-run" -ForegroundColor Yellow
     } else {
         Write-Host "OK  codebase-memory-mcp: removed $CbmLeft"
-    }
-}
-
-# ─── tgrep (trigram-indexed grep) ───────────────────────────────
-# Mirror of the `tgrep` entry in install.sh's REQUIRED_FORMULAE — the caveats
-# live there and are not repeated: it is NOT an `rg` drop-in, and it earns its
-# place only on trees far larger than anything in ~/Developer.
-#
-# Homebrew has a formula; Windows has nothing (no winget, no scoop bucket), so
-# this is the release zip.
-#
-# Three things about that release:
-#
-#  1. The asset name carries the version (`tgrep-v1.0.4-<triple>.zip`), so
-#     `latest/download/<asset>` cannot be spelled without already knowing the
-#     tag. Hence the API call, matching the font helper further down.
-#  2. `checksums.txt` exists in the release and covers ONLY the four .tar.gz
-#     assets — the two `-pc-windows-msvc.zip` files are absent from it (checked
-#     against v1.0.4). There is nothing to verify a Windows download against,
-#     so there is no hash check here.
-#  3. The zip has `tgrep.exe` at its root, no wrapper directory, so it expands
-#     straight into the target dir.
-$TgrepDir = Join-Path $env:LOCALAPPDATA "Programs\tgrep"
-$TgrepExe = Join-Path $TgrepDir "tgrep.exe"
-
-$TgrepCmd = Get-Command tgrep -ErrorAction SilentlyContinue
-if (-not $TgrepCmd -and -not (Test-Path $TgrepExe)) {
-    Write-Host ""
-    Write-Host "-> Installing tgrep"
-    $TmpZip = Join-Path $env:TEMP "tgrep.zip"
-    try {
-        $Triple = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "aarch64-pc-windows-msvc" } else { "x86_64-pc-windows-msvc" }
-        $rel = Invoke-RestMethod "https://api.github.com/repos/microsoft/tgrep/releases/latest" -Headers @{ "User-Agent" = "dotfiles" }
-        $Pattern = [regex]::Escape($Triple) + '\.zip$'
-        $asset = $rel.assets | Where-Object { $_.name -match $Pattern } | Select-Object -First 1
-        if (-not $asset) { throw "no tgrep asset for $Triple in the latest release" }
-        Invoke-WebRequest $asset.browser_download_url -OutFile $TmpZip
-        New-Item -ItemType Directory -Path $TgrepDir -Force | Out-Null
-        Expand-Archive -Path $TmpZip -DestinationPath $TgrepDir -Force
-    } catch {
-        Write-Host "!!  tgrep install failed: $_" -ForegroundColor Yellow
-    } finally {
-        Remove-Item $TmpZip -Force -ErrorAction SilentlyContinue
-    }
-}
-
-if ($TgrepCmd) { $TgrepExe = $TgrepCmd.Source }
-
-if (Test-Path $TgrepExe) {
-    Add-UserPath $TgrepDir
-    $TgrepVerOut = @()
-    if ((Invoke-Native { & $TgrepExe --version } ([ref]$TgrepVerOut)) -eq 0) {
-        Write-Host "OK  tgrep installed ($(@($TgrepVerOut | ForEach-Object { "$_" }) -join ' '))"
-    } else {
-        Write-Host "!!  tgrep is present but '$TgrepExe --version' failed -- check by hand" -ForegroundColor Yellow
     }
 }
 
@@ -899,13 +828,14 @@ if (Get-Command scoop -ErrorAction SilentlyContinue) {
 # ─── fonts by direct download (not in scoop) ────────────────────
 # Two fonts this repo wants are absent from scoop's nerd-fonts bucket, for
 # opposite reasons: PlemolJP self-patches its own Nerd Font build (it is not one
-# of ryanoasis's), and Google Sans Code is not a Nerd Font at all. Both install
-# the tgrep way: download the official release zip and register the .ttf per-user
+# of ryanoasis's), and Google Sans Code is not a Nerd Font at all. For both:
+# download the official release zip and register the .ttf per-user
 # under %LOCALAPPDATA% (no admin needed, unlike the system Fonts dir).
 # Independent of scoop — runs either way. Best-effort: on failure, print the
 # manual link and continue.
 #
-# Both asset names embed the version, so — like tgrep's — we cannot use latest/download/<fixed-name>; we ask the API for the latest asset
+# Both asset names embed the version, so we cannot use
+# latest/download/<fixed-name>; we ask the API for the latest asset
 # matching a pattern. The registry VALUE name is just a label; the family name
 # Windows Terminal shows comes from the font's own name table, so the file
 # basename as label is fine.

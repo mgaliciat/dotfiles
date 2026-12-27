@@ -305,11 +305,6 @@ unset _perms_tmp
 # the claude.ai session link on commits/PRs from web or Remote Control sessions).
 # Deliberately not set: it is a different trailer with a different purpose, and
 # it only ever fires on sessions we don't run from here.
-#
-# The user-level claude/CLAUDE.md carries the same rule in prose. Both on purpose:
-# this setting stops the harness INJECTING the trailer instruction, the prose
-# stops one being written by hand into a PR body or a commit made via another
-# tool — and covers machines whose settings.json carries another value.
 _settings_set_if_absent '.attribution.commit' \
   '.attribution //= {} | .attribution.commit = ""' \
   'attribution.commit (no Co-Authored-By)'

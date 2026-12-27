@@ -115,7 +115,6 @@ ls ~/.claude/skills/logbook 2>/dev/null                             # prints not
 claude mcp list | grep -E 'context7|codebase-memory'                # prints nothing: retired, the run unregisters them
 command -v rtk codebase-memory-mcp                                  # prints nothing: retired, the run uninstalls them
 claude plugin list | grep -E 'ponytail|karpathy'                    # prints nothing: retired, same
-tgrep --version                                                     # brew formula; index/serve are per-repo, opt-in
 ```
 
 ## Re-run after a pull

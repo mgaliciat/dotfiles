@@ -61,9 +61,6 @@ fallback for symlinks, and scoop refuses to run under it.
    - same for `codebase-memory-mcp` (MCP server, hooks, binary, skill, index
      cache), `gh-stack` (extension and skill) and the `ponytail` and
      `andrej-karpathy-skills` plugins (with their marketplaces);
-   - `tgrep` from its release zip into `%LOCALAPPDATA%\Programs\tgrep`, added to
-     the user PATH. No hash check: the release's `checksums.txt` lists only the
-     `.tar.gz` assets, never the Windows `.zip`;
    - unregisters the retired `context7` MCP endpoint;
    - Nerd Fonts: Maple Mono NF and Monaspace NF via scoop, PlemolJP Console NF
      by direct download (per-user registry entry, no logout needed);
@@ -90,7 +87,6 @@ fallback for symlinks, and scoop refuses to run under it.
 (Get-Item $HOME\.claude\CLAUDE.md).LinkType          # SymbolicLink; empty means it was copied
 Get-ChildItem $HOME\.claude\skills | Select Name, LinkType
 claude mcp list
-tgrep --version
 [System.Windows.Media.Fonts]::SystemFontFamilies | Where-Object Source -match 'Maple|Monaspace|PlemolJP'
 ```
 
